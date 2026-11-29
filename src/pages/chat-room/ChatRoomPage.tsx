@@ -69,7 +69,7 @@ export default function ChatRoomPage() {
             <button
               type="button"
               className="chat-room-page__report"
-              onClick={() => navigate(getReportPath(partner.id, room.tradeId))}
+              onClick={() => navigate(getReportPath(partner.id, room.tradeId ?? undefined))}
               aria-label="신고하기"
             >
               <img src={reportIcon} alt="" width={16} height={16} />
@@ -88,7 +88,7 @@ export default function ChatRoomPage() {
         <ChatMessageList messages={messages} partner={partner} myUserId={myUserId} />
       )}
       <ChatComposer
-        tradeId={room.tradeId}
+        tradeId={room.tradeStatus === 'accepted' ? room.tradeId : null}
         disabled={sendText.isPending}
         onSendText={sendText.mutateAsync}
         onSendImage={sendImage.mutateAsync}
