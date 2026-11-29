@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
 
 import { getPost, getCategories, deletePost, updatePostStatus } from '@/api/post';
-import heartIcon from '@/assets/images/heart.svg';
+import heartIcon from '@/assets/images/heart_small.svg';
 import editIcon from '@/assets/images/edit.svg';
 import tradeStatusIcon from '@/assets/images/trade-status.svg';
 import trashIcon from '@/assets/images/trash.svg';
