@@ -13,7 +13,7 @@ import {
 import { TRADE_STATUS_LABEL, getTrustGrade, type TradeDisplayStatus } from '@/types/trade';
 import PageHeader from '@/components/common/PageHeader/PageHeader';
 import reportIcon from '@/assets/images/report.svg';
-import './TradeDetailPage.css';
+import '../trade-detail/TradeDetailPage.css';
 
 const getStepInfo = (status: TradeDisplayStatus) => {
   switch (status) {
