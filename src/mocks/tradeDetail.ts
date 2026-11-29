@@ -56,7 +56,7 @@ export const TRADES_DETAIL_MOCK: Record<string, TradeDetail> = {
   '3': {
     id: '3',
     type: 'BUY',
-    status: 'COMPLETED',
+    status: 'DONE',
     title: '스탠드 조명',
     traderName: '이민준',
     price: 12000,

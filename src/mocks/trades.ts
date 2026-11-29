@@ -24,7 +24,7 @@ export const TRADES_MOCK: TradeItem[] = [
   {
     id: '3',
     type: 'BUY',
-    status: 'COMPLETED',
+    status: 'DONE',
     title: '스탠드 조명',
     traderName: '이민준',
     price: 12000,

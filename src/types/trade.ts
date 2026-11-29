@@ -1,10 +1,13 @@
 export type TradeType = 'BUY' | 'SELL';
-export type TradeStatus = 'REQUESTED' | 'ACCEPTED' | 'SAFE_ZONE' | 'COMPLETED';
+export type TradeStatus = 'REQUESTED' | 'ACCEPTED' | 'DONE';
+export type TradeDisplayStatus = TradeStatus | 'SAFE_ZONE';
 
 export interface TradeItem {
   id: string;
+  postId?: string;
   type: TradeType;
   status: TradeStatus;
+  isSafeZoneStored?: boolean;
   title: string;
   traderName: string;
   price: number;
@@ -25,6 +28,7 @@ export interface UserSummary {
   nickname: string;
   department: string;
   trustScore: number;
+  trustGrade?: string;
   isSchoolVerified: boolean;
   profileUrl?: string;
 }
@@ -41,17 +45,17 @@ export interface TradeDetail extends TradeItem {
   proofRecords: ProofRecord[];
 }
 
-export const TRADE_STATUS_LABEL: Record<TradeStatus, string> = {
+export const TRADE_STATUS_LABEL: Record<TradeDisplayStatus, string> = {
   REQUESTED: '수락 대기',
   ACCEPTED: '수락됨',
   SAFE_ZONE: 'Safe Zone 보관',
-  COMPLETED: '거래완료',
+  DONE: '거래완료',
 };
 
 export const getTrustGrade = (score: number): string => {
-  if (score >= 4.8) return 'A';
-  if (score >= 4.5) return 'B';
-  if (score >= 4.0) return 'C';
+  if (score >= 30) return 'A';
+  if (score >= 10) return 'B';
+  if (score >= 0) return 'C';
   return 'D';
 };
 

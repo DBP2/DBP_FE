@@ -7,12 +7,12 @@ import {
   getSafeZoneScanPath,
   getTradeReviewPath,
 } from '@/router/routes';
-import { TRADE_STATUS_LABEL, getTrustGrade, type TradeStatus } from '@/types/trade';
+import { TRADE_STATUS_LABEL, getTrustGrade, type TradeDisplayStatus } from '@/types/trade';
 import PageHeader from '@/components/common/PageHeader/PageHeader';
 import reportIcon from '@/assets/images/report.svg';
 import './TradeDetailPage.css';
 
-const getStepInfo = (status: TradeStatus) => {
+const getStepInfo = (status: TradeDisplayStatus) => {
   switch (status) {
     case 'REQUESTED':
       return {
@@ -32,7 +32,7 @@ const getStepInfo = (status: TradeStatus) => {
         title: 'Safe Zone에 물품이 보관되었어요.',
         sub: '보관함 위치를 확인하고 물품을 찾아가세요.',
       };
-    case 'COMPLETED':
+    case 'DONE':
       return {
         step: 4,
         title: '거래가 완료되었습니다.',
@@ -59,12 +59,23 @@ export default function TradeDetailPage() {
     );
   }
 
-  const stepInfo = getStepInfo(trade.status);
+  const hasDropOffProof = trade.proofRecords.some(
+    (proof) => proof.uploaderRole === 'SELLER' && Boolean(proof.timestamp),
+  );
+  const displayStatus: TradeDisplayStatus =
+    trade.status === 'ACCEPTED' && (trade.isSafeZoneStored || hasDropOffProof)
+      ? 'SAFE_ZONE'
+      : trade.status;
+
+  const stepInfo = getStepInfo(displayStatus);
   const currentStep = stepInfo.step;
 
-  // 🎯 액션 버튼 상태 판단 로직
-  const isCompleted = trade.status === 'COMPLETED';
+  const isCompleted = trade.status === 'DONE';
   const hasReviewed = Boolean(trade.hasReviewed);
+  const partnerId = trade.myRole === 'BUYER' ? trade.seller.id : trade.buyer.id;
+
+  const sellerGrade = trade.seller.trustGrade ?? getTrustGrade(trade.seller.trustScore);
+  const buyerGrade = trade.buyer.trustGrade ?? getTrustGrade(trade.buyer.trustScore);
 
   const handlePrimaryAction = () => {
     if (isCompleted) {
@@ -78,14 +89,13 @@ export default function TradeDetailPage() {
 
   return (
     <div className="trade-detail">
-      {/* 1. 상단 헤더 */}
       <PageHeader
         title="거래 상세"
         right={
           <button
             type="button"
             className="trade-detail__report-btn"
-            onClick={() => navigate(getReportPath(trade.seller.id))}
+            onClick={() => navigate(getReportPath(partnerId, trade.id))}
             aria-label="신고하기"
           >
             <img src={reportIcon} alt="신고" width={18} height={18} />
@@ -94,10 +104,9 @@ export default function TradeDetailPage() {
       />
 
       <main className="trade-detail__content">
-        {/* 2. Stepper 카드 */}
         <section className="trade-detail__stepper-card">
           <div className="trade-detail__stepper-badge">
-            거래 진행 중 · {TRADE_STATUS_LABEL[trade.status]}
+            {isCompleted ? '거래 완료' : `거래 진행 중 · ${TRADE_STATUS_LABEL[displayStatus]}`}
           </div>
           <h2 className="trade-detail__stepper-title">{stepInfo.title}</h2>
           <p className="trade-detail__stepper-sub">{stepInfo.sub}</p>
@@ -138,10 +147,9 @@ export default function TradeDetailPage() {
           </div>
         </section>
 
-        {/* 3. 상품 요약 카드 */}
         <section
           className="trade-detail__item-card"
-          onClick={() => navigate(`/trade/post/${trade.id}`)}
+          onClick={() => navigate(`/posts/${trade.postId ?? trade.id}`)}
         >
           <div className="trade-detail__item-thumb">
             {trade.imageUrl ? (
@@ -160,7 +168,6 @@ export default function TradeDetailPage() {
           <div className="trade-detail__item-price">{trade.price.toLocaleString()}원</div>
         </section>
 
-        {/* 4. 거래 당사자 */}
         <section className="trade-detail__section-card">
           <h3 className="trade-detail__section-heading">거래 당사자</h3>
 
@@ -178,8 +185,7 @@ export default function TradeDetailPage() {
                 </span>
               </div>
               <div className="trade-detail__user-meta">
-                {trade.seller.department} · 신뢰등급 {getTrustGrade(trade.seller.trustScore)} (
-                {trade.seller.trustScore.toFixed(1)})
+                {trade.seller.department} · 신뢰등급 {sellerGrade} ({trade.seller.trustScore})
               </div>
             </div>
             {trade.seller.isSchoolVerified && (
@@ -201,8 +207,7 @@ export default function TradeDetailPage() {
                 </span>
               </div>
               <div className="trade-detail__user-meta">
-                {trade.buyer.department} · 신뢰등급 {getTrustGrade(trade.buyer.trustScore)} (
-                {trade.buyer.trustScore.toFixed(1)})
+                {trade.buyer.department} · 신뢰등급 {buyerGrade} ({trade.buyer.trustScore})
               </div>
             </div>
             {trade.buyer.isSchoolVerified && (
@@ -211,7 +216,6 @@ export default function TradeDetailPage() {
           </div>
         </section>
 
-        {/* 5. 거래 조건 */}
         <section className="trade-detail__section-card">
           <h3 className="trade-detail__section-heading">거래 조건</h3>
           <div className="trade-detail__condition-row">
@@ -228,13 +232,11 @@ export default function TradeDetailPage() {
           </div>
         </section>
 
-        {/* 6. 사진 인증 기록 */}
         <section className="trade-detail__section-card">
           <h3 className="trade-detail__section-heading">사진 인증 기록</h3>
           <div className="trade-detail__proof-list">
             {trade.proofRecords.map((proof, idx) => {
-              const isCompleted = Boolean(proof.timestamp);
-
+              const isProofCompleted = Boolean(proof.timestamp);
               const fixedTitles = [
                 '상품 등록 사진',
                 '두고가기 사진 (판매자)',
@@ -245,9 +247,9 @@ export default function TradeDetailPage() {
               return (
                 <div key={proof.id} className="trade-detail__proof-item">
                   <div
-                    className={`trade-detail__proof-icon ${isCompleted ? 'completed' : 'pending'}`}
+                    className={`trade-detail__proof-icon ${isProofCompleted ? 'completed' : 'pending'}`}
                   >
-                    {isCompleted ? '✓' : ''}
+                    {isProofCompleted ? '✓' : ''}
                   </div>
                   <div className="trade-detail__proof-info">
                     <span className="trade-detail__proof-title">{displayTitle}</span>
@@ -260,7 +262,6 @@ export default function TradeDetailPage() {
         </section>
       </main>
 
-      {/* 7. 하단 버튼 바 */}
       <footer className="trade-detail__footer">
         <button
           type="button"

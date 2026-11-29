@@ -6,6 +6,8 @@ export const QUERY_KEYS = {
     ['reportTarget', userId, tradeId] as const,
   safeZones: ['safeZones'] as const,
   posts: ['posts'] as const,
+  trades: ['trades'] as const,
+  tradeDetail: (tradeId: string) => ['trades', tradeId] as const,
   tradeRecordInfo: (tradeId: string) => ['tradeRecordInfo', tradeId] as const,
   myTradeRecord: (tradeId: string) => ['myTradeRecord', tradeId] as const,
   myProfile: ['myProfile'] as const,

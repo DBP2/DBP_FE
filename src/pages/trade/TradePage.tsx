@@ -26,8 +26,8 @@ export default function TradePage() {
     return item.type === selectedFilter;
   });
 
-  const inProgressTrades = filteredTrades.filter((item) => item.status !== 'COMPLETED');
-  const completedTrades = filteredTrades.filter((item) => item.status === 'COMPLETED');
+  const inProgressTrades = filteredTrades.filter((item) => item.status !== 'DONE');
+  const completedTrades = filteredTrades.filter((item) => item.status === 'DONE');
 
   return (
     <div className="trade-page">

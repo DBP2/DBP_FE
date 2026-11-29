@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router';
 import { getSafeZoneScanPath, getTradeReviewPath } from '@/router/routes';
-import { TRADE_STATUS_LABEL, type TradeItem } from '@/types/trade';
+import { TRADE_STATUS_LABEL, type TradeDisplayStatus, type TradeItem } from '@/types/trade';
 import { cn } from '@/utils/cn';
 import './TradeItemCard.css';
 import safeZoneGreenIcon from '@/assets/images/safeZone_green.svg';
@@ -13,10 +13,11 @@ interface TradeItemCardProps {
 export default function TradeItemCard({ item, onClick }: TradeItemCardProps) {
   const navigate = useNavigate();
 
-  const isCompleted = item.status === 'COMPLETED';
-  const isAccepted = item.status === 'ACCEPTED';
+  const isCompleted = item.status === 'DONE';
+  const isSafeZone = item.status === 'ACCEPTED' && Boolean(item.isSafeZoneStored);
+  const isAccepted = item.status === 'ACCEPTED' && !isSafeZone;
   const isRequested = item.status === 'REQUESTED';
-  const isSafeZone = item.status === 'SAFE_ZONE';
+  const displayStatus: TradeDisplayStatus = isSafeZone ? 'SAFE_ZONE' : item.status;
 
   const handleReviewClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -66,7 +67,7 @@ export default function TradeItemCard({ item, onClick }: TradeItemCardProps) {
                   : 'trade-item-card__badge--status',
               )}
             >
-              {TRADE_STATUS_LABEL[item.status]}
+              {TRADE_STATUS_LABEL[displayStatus]}
             </span>
           </div>
 
