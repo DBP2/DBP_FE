@@ -35,6 +35,8 @@ interface BackendTradeResponse {
   postThumbnail?: string;
   postCreatedAt?: string;
   isSafeZoneStored?: boolean;
+  dropOffAt?: string;
+  pickUpAt?: string;
   hasReviewed?: boolean;
   location?: string;
   buyer?: BackendUserSummary;
@@ -93,13 +95,13 @@ export async function fetchTradeDetail(id: string): Promise<TradeDetail> {
         id: 'drop-off',
         title: '두고가기 사진 (판매자)',
         uploaderRole: 'SELLER',
-        timestamp: raw.isSafeZoneStored ? '보관 완료' : undefined,
+        timestamp: raw.dropOffAt ?? (raw.isSafeZoneStored ? '보관 완료' : undefined),
       },
       {
         id: 'pick-up',
         title: '가져가기 사진 (구매자)',
         uploaderRole: 'BUYER',
-        timestamp: raw.status === 'DONE' ? '수령 완료' : undefined,
+        timestamp: raw.pickUpAt ?? (raw.status === 'DONE' ? '수령 완료' : undefined),
       },
     ],
   };

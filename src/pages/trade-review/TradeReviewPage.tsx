@@ -36,18 +36,23 @@ export default function TradeReviewPage() {
     trade.proofRecords.filter((p) => p.timestamp).pop()?.timestamp || '최근 기록 없음';
 
   const sellerProofCount = trade.proofRecords.filter(
-    (p) => p.uploaderRole === 'SELLER' && Boolean(p.timestamp),
+    (p) => p.id === 'drop-off' && Boolean(p.timestamp),
   ).length;
   const buyerProofCount = trade.proofRecords.filter(
-    (p) => p.uploaderRole === 'BUYER' && Boolean(p.timestamp),
+    (p) => p.id === 'pick-up' && Boolean(p.timestamp),
   ).length;
   const proofSummaryText = `보관 ${sellerProofCount}장 · 수령 ${buyerProofCount}장`;
 
   const currentTags = rating >= 3.5 ? POSITIVE_TAGS : NEGATIVE_TAGS;
 
   const handleRatingChange = (newRating: number) => {
+    const prevIsPositive = rating >= 3.5;
+    const nextIsPositive = newRating >= 3.5;
+
+    if (rating === 0 || prevIsPositive !== nextIsPositive) {
+      setSelectedTags([]);
+    }
     setRating(newRating);
-    setSelectedTags([]);
   };
 
   const handleTagToggle = (tag: string) => {
@@ -92,7 +97,6 @@ export default function TradeReviewPage() {
       </header>
 
       <main className="trade-review-modal__content">
-        {/* 상단 가져가기 기록 영수증 카드 */}
         <div className="trade-review-modal__hero">
           <div className="trade-review-modal__icon-wrapper">
             <span className="trade-review-modal__character">🎓</span>
@@ -119,7 +123,6 @@ export default function TradeReviewPage() {
           </div>
         </section>
 
-        {/* 하단 리뷰 작성 영역 */}
         <section className="trade-review-modal__review-card">
           <h2 className="trade-review-modal__review-title">{traderName} 님과의 거래는 어땠나요?</h2>
           <p className="trade-review-modal__review-sub">남긴 리뷰는 상대방의 신뢰등급에 반영돼요</p>
