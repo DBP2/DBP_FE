@@ -173,15 +173,6 @@
   color: var(--color-primary);
 }
 
-.my-page__rating {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--color-text);
-}
-
 .my-page__sanction.tag {
   height: 26px;
   padding: 0 10px 2px;
@@ -243,42 +234,6 @@
   font-weight: 500;
   line-height: 18px;
   color: var(--color-text-caption);
-}
-
-.my-page__keywords {
-  padding: 20px;
-}
-
-.my-page__section-title {
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--color-text);
-}
-
-.my-page__keyword-list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 9px;
-}
-
-.my-page__keyword {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 14px 1px;
-  border: 1px solid var(--color-primary-border);
-  border-radius: 16px;
-  background: var(--color-primary-soft);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--color-text-sub);
-}
-
-.my-page__keyword strong {
-  font-weight: 700;
-  color: var(--color-primary);
 }
 
 .my-page__menu {

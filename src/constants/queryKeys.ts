@@ -10,5 +10,5 @@ export const QUERY_KEYS = {
   tradeDetail: (tradeId: string) => ['trades', tradeId] as const,
   tradeRecordInfo: (tradeId: string) => ['tradeRecordInfo', tradeId] as const,
   myTradeRecord: (tradeId: string) => ['myTradeRecord', tradeId] as const,
-  myProfile: ['myProfile'] as const,
+  myProfile: (userId: string) => ['myProfile', userId] as const,
 };
