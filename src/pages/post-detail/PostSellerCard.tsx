@@ -1,21 +1,32 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { getUserProfile } from '@/api/user';
+import { mockPosts } from '@/mocks/posts';
 
 interface PostSellerCardProps {
   writerId: string;
+  isMockPost?: boolean;
 }
 
-export default function PostSellerCard({ writerId }: PostSellerCardProps) {
+export default function PostSellerCard({ writerId, isMockPost = false }: PostSellerCardProps) {
+  const mockSeller = isMockPost ? mockPosts.find((post) => post.sellerId === writerId) : undefined;
+
   const { data: seller, isLoading } = useQuery({
     queryKey: ['post-seller', writerId],
     queryFn: () => getUserProfile(writerId),
-    enabled: Boolean(writerId),
+    enabled: Boolean(writerId) && !isMockPost,
     staleTime: 300000,
     retry: false,
   });
 
-  const sellerName = seller?.name ?? '판매자';
+  const sellerName = mockSeller?.sellerName ?? seller?.name ?? '판매자';
+
+  const schoolVerified = mockSeller?.sellerVerified ?? seller?.schoolVerified ?? false;
+
+  const schoolName = mockSeller?.seller ?? seller?.schoolName ?? '학교 정보 없음';
+
+  const tradeCount = mockSeller?.sellerTradeCount ?? '—';
+  const rating = mockSeller?.sellerRating.toFixed(1) ?? '—';
 
   return (
     <section className="post-detail-seller">
@@ -26,7 +37,7 @@ export default function PostSellerCard({ writerId }: PostSellerCardProps) {
           background: 'linear-gradient(135deg, #a5b0f7, #98cff4)',
         }}
       >
-        {seller?.profileImage ? (
+        {!isMockPost && seller?.profileImage ? (
           <img
             src={seller.profileImage}
             alt={sellerName}
@@ -43,14 +54,15 @@ export default function PostSellerCard({ writerId }: PostSellerCardProps) {
 
       <div className="post-detail-seller-info">
         <div className="post-detail-seller-name">
-          <strong>{isLoading ? '불러오는 중' : sellerName}</strong>
+          <strong>{!isMockPost && isLoading ? '불러오는 중' : sellerName}</strong>
 
-          {seller?.schoolVerified && <span className="post-detail-verified">학교인증</span>}
+          {schoolVerified && <span className="post-detail-verified">학교인증</span>}
         </div>
 
         <p>
-          {seller?.schoolName ?? '학교 정보 없음'}
-          {' · 거래 —회'}
+          {schoolName}
+          {' · 거래 '}
+          {tradeCount}회
         </p>
       </div>
 
@@ -69,11 +81,11 @@ export default function PostSellerCard({ writerId }: PostSellerCardProps) {
             }}
           >
             ★
-          </span>
-          {' —'}
+          </span>{' '}
+          {rating}
         </strong>
 
-        <span>신뢰등급 {seller?.trustGrade ?? '—'}</span>
+        <span>신뢰등급 {isMockPost ? '—' : (seller?.trustGrade ?? '—')}</span>
       </div>
     </section>
   );

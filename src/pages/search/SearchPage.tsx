@@ -8,6 +8,7 @@ import { getPosts, getCategories } from '@/api/post';
 import { getPostDetailPath, ROUTES } from '@/router/routes';
 import { useFavorites } from '@/hooks/useFavorites';
 import { formatRelativeTime } from '@/utils/formatRelativeTime';
+import { mockPosts } from '@/mocks/posts';
 
 import './SearchPage.css';
 
@@ -22,6 +23,7 @@ const sortValues: Record<SortType, string> = {
 
 export default function SearchPage() {
   const navigate = useNavigate();
+  const [referenceTime] = useState(() => Date.now());
 
   const [searchQuery, setSearchQuery] = useState('');
   const [category, setCategory] = useState('전체');
@@ -85,7 +87,58 @@ export default function SearchPage() {
     setMaxPrice('');
   };
 
-  const filteredPosts = posts
+  const apiPosts = posts.map((post) => {
+    const postCategory = categories.find((item) => item.id === post.categoryId);
+
+    return {
+      id: Number(post.id),
+      title: post.title,
+      subject: post.subject,
+      price: post.price,
+      status: post.status,
+      college: postCategory?.college || '학과 미등록',
+      classification: postCategory?.classification || '',
+      createdAt: formatRelativeTime(post.createdAt),
+      timestamp: new Date(post.createdAt).getTime() || 0,
+      images: post.images,
+      favoriteCount: post.favoriteCount,
+    };
+  });
+
+  const examplePosts = mockPosts.map((post) => ({
+    id: -post.id,
+    title: post.title,
+    subject: post.category.split(' · ')[1] ?? '',
+    price: post.price,
+    status: post.status,
+    college: post.seller,
+    classification: post.category.split(' · ')[0] ?? '',
+    createdAt: post.createdAt,
+    timestamp: referenceTime - (Number.parseInt(post.createdAt, 10) || 0) * 60000,
+    images: post.images,
+    favoriteCount: post.favoriteCount,
+  }));
+
+  const filteredExamplePosts = examplePosts.filter((post) => {
+    const keyword = searchQuery.trim().toLowerCase();
+
+    const matchesKeyword =
+      post.title.toLowerCase().includes(keyword) || post.subject.toLowerCase().includes(keyword);
+
+    const matchesCategory = category === '전체' || post.classification === category;
+
+    const matchesDepartment = department === '전체' || post.college === department;
+
+    const matchesMinPrice = minPrice === '' || post.price >= Number(minPrice);
+
+    const matchesMaxPrice = maxPrice === '' || post.price <= Number(maxPrice);
+
+    return (
+      matchesKeyword && matchesCategory && matchesDepartment && matchesMinPrice && matchesMaxPrice
+    );
+  });
+
+  const filteredPosts = [...filteredExamplePosts, ...apiPosts]
     .filter((post) => {
       const subjectKeyword = subject.trim().toLowerCase();
 
@@ -95,6 +148,14 @@ export default function SearchPage() {
       );
     })
     .sort((a, b) => {
+      if (sort === 'low') {
+        return a.price - b.price;
+      }
+
+      if (sort === 'high') {
+        return b.price - a.price;
+      }
+
       if (sort === 'favorite') {
         const aCount = a.favoriteCount + Number(favorites.includes(Number(a.id)));
 
@@ -103,7 +164,7 @@ export default function SearchPage() {
         return bCount - aCount;
       }
 
-      return 0;
+      return b.timestamp - a.timestamp;
     });
 
   return (
@@ -278,101 +339,107 @@ export default function SearchPage() {
         {invalidPrice ? (
           <div className="search-page__empty">
             <p>가격 범위를 확인해 주세요.</p>
-            <span>최저가는 최고가보다 높을 수 없습니다.</span>
-          </div>
-        ) : isLoading ? (
-          <div className="search-page__empty">
-            <p>게시글을 불러오는 중입니다.</p>
-          </div>
-        ) : isError ? (
-          <div className="search-page__empty">
-            <p>검색 결과를 불러오지 못했습니다.</p>
-            <span>잠시 후 다시 시도해 주세요.</span>
-          </div>
-        ) : filteredPosts.length === 0 ? (
-          <div className="search-page__empty">
-            <p>검색 결과가 없습니다.</p>
-            <span>검색어나 필터 조건을 변경해 보세요.</span>
+            <span>가격은 0원 이상이며 최저가는 최고가보다 높을 수 없습니다.</span>
           </div>
         ) : (
-          filteredPosts.map((post) => {
-            const postId = Number(post.id);
-            const isPostFavorite = isFavorite(postId);
+          <>
+            {isLoading && (
+              <div className="search-page__empty">
+                <p>게시글을 불러오는 중입니다.</p>
+              </div>
+            )}
 
-            const postCategory = categories.find((item) => item.id === post.categoryId);
+            {isError && (
+              <div className="search-page__empty">
+                <p>서버 검색 결과를 불러오지 못했습니다.</p>
+                <span>잠시 후 다시 시도해 주세요.</span>
+              </div>
+            )}
 
-            return (
-              <article
-                className="search-page__post-card"
-                key={post.id}
-                role="link"
-                tabIndex={0}
-                onClick={() => navigate(getPostDetailPath(post.id))}
-                onKeyDown={(event) => {
-                  if (event.target !== event.currentTarget) {
-                    return;
-                  }
+            {!isLoading && !isError && filteredPosts.length === 0 && (
+              <div className="search-page__empty">
+                <p>검색 결과가 없습니다.</p>
+                <span>검색어나 필터 조건을 변경해 보세요.</span>
+              </div>
+            )}
 
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
+            {filteredPosts.map((post) => {
+              const postId = Number(post.id);
+              const isPostFavorite = isFavorite(postId);
 
-                    navigate(getPostDetailPath(post.id));
-                  }
-                }}
-              >
-                <Thumbnail src={post.images[0] ?? ''} alt={post.title} size={84} radius={10} />
+              return (
+                <article
+                  className="search-page__post-card"
+                  key={post.id}
+                  role="link"
+                  tabIndex={0}
+                  onClick={() => navigate(getPostDetailPath(String(post.id)))}
+                  onKeyDown={(event) => {
+                    if (event.target !== event.currentTarget) {
+                      return;
+                    }
 
-                <div className="search-page__post-info">
-                  <h3>{post.title}</h3>
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
 
-                  <p>
-                    {postCategory?.college || '학과 미등록'}
-                    {' · '}
-                    {formatRelativeTime(post.createdAt)}
-                  </p>
+                      navigate(getPostDetailPath(String(post.id)));
+                    }
+                  }}
+                >
+                  <Thumbnail src={post.images[0] ?? ''} alt={post.title} size={84} radius={10} />
 
-                  <span
-                    className={`search-page__status ${
-                      post.status === 'SOLD_OUT' ? 'search-page__status--sold' : ''
-                    }`}
-                  >
-                    {post.status === 'ON_SALE' ? '판매 중' : '판매 완료'}
-                  </span>
+                  <div className="search-page__post-info">
+                    <h3>{post.title}</h3>
 
-                  <div className="search-page__post-bottom">
-                    <strong>{post.price.toLocaleString('ko-KR')}원</strong>
+                    <p>
+                      {post.college}
+                      {' · '}
+                      {post.createdAt}
+                    </p>
 
-                    <button
-                      type="button"
-                      className="search-page__favorite"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        toggleFavorite(postId);
-                      }}
-                      aria-label={isPostFavorite ? '찜 취소' : '찜하기'}
-                      aria-pressed={isPostFavorite}
+                    <span
+                      className={`search-page__status ${
+                        post.status === 'SOLD_OUT' ? 'search-page__status--sold' : ''
+                      }`}
                     >
-                      <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill={isPostFavorite ? '#EF4444' : 'none'}
-                        stroke={isPostFavorite ? '#EF4444' : '#6B7684'}
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78a5.5 5.5 0 0 0 0-7.78Z" />
-                      </svg>
+                      {post.status === 'ON_SALE' ? '판매 중' : '판매 완료'}
+                    </span>
 
-                      <span>{post.favoriteCount + Number(isPostFavorite)}</span>
-                    </button>
+                    <div className="search-page__post-bottom">
+                      <strong>{post.price.toLocaleString('ko-KR')}원</strong>
+
+                      <button
+                        type="button"
+                        className="search-page__favorite"
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          toggleFavorite(postId);
+                        }}
+                        aria-label={isPostFavorite ? '찜 취소' : '찜하기'}
+                        aria-pressed={isPostFavorite}
+                      >
+                        <svg
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill={isPostFavorite ? '#EF4444' : 'none'}
+                          stroke={isPostFavorite ? '#EF4444' : '#6B7684'}
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l7.78-7.78a5.5 5.5 0 0 0 0-7.78Z" />
+                        </svg>
+
+                        <span>{post.favoriteCount + Number(isPostFavorite)}</span>
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </article>
-            );
-          })
+                </article>
+              );
+            })}
+          </>
         )}
       </div>
     </section>
