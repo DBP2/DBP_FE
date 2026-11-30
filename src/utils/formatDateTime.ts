@@ -9,3 +9,8 @@ export function formatMonthDayTime(value: string | Date): string {
   const date = new Date(value);
   return `${pad(date.getMonth() + 1)}.${pad(date.getDate())} ${formatTime24(date)}`;
 }
+
+export function formatFullDateTime(value: string | Date): string {
+  const date = new Date(value);
+  return `${date.getFullYear()}.${formatMonthDayTime(date)}`;
+}

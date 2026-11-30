@@ -6,6 +6,7 @@ import type {
   TradeStatus,
   UserSummary,
 } from '@/types/trade';
+import { formatFullDateTime } from '@/utils/formatDateTime';
 
 interface BackendUserSummary {
   userId?: string;
@@ -63,7 +64,7 @@ const mapTradeItem = (raw: BackendTradeResponse): TradeItem => ({
   traderName: raw.partnerNickname ?? '상대방',
   price: raw.postPrice ?? 0,
   imageUrl: raw.postThumbnail,
-  requestedAt: raw.requestedAt ?? '',
+  requestedAt: raw.requestedAt ? formatFullDateTime(raw.requestedAt) : '',
   hasReviewed: Boolean(raw.hasReviewed),
 });
 
@@ -80,7 +81,7 @@ export async function fetchTradeDetail(id: string): Promise<TradeDetail> {
     ...summary,
     conditionSummary: raw.postDescription || raw.postSubject || '상품 설명 없음',
     location: raw.location ?? 'Safe Zone',
-    createdAt: raw.createdAt ?? raw.requestedAt ?? '',
+    createdAt: raw.createdAt ? formatFullDateTime(raw.createdAt) : summary.requestedAt,
     myRole: raw.myRole,
     seller: mapUserSummary(raw.seller, raw.sellerId),
     buyer: mapUserSummary(raw.buyer, raw.buyerId),
@@ -89,7 +90,7 @@ export async function fetchTradeDetail(id: string): Promise<TradeDetail> {
         id: 'post-image',
         title: '상품 등록 사진',
         uploaderRole: 'SELLER',
-        timestamp: raw.postCreatedAt,
+        timestamp: raw.postCreatedAt ? formatFullDateTime(raw.postCreatedAt) : undefined,
       },
       {
         id: 'drop-off',
