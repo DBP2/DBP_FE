@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useParams } from 'react-router';
 
+import { openChatRoom } from '@/api/chat';
 import { getPost, getCategories, deletePost, updatePostStatus } from '@/api/post';
 import heartIcon from '@/assets/images/heart_small.svg';
 import editIcon from '@/assets/images/edit.svg';
@@ -9,7 +10,7 @@ import tradeStatusIcon from '@/assets/images/trade-status.svg';
 import trashIcon from '@/assets/images/trash.svg';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useAuthStore } from '@/store/authStore';
-import { getPostEditPath, getTradeApplyPath } from '@/router/routes';
+import { getChatRoomPath, getPostEditPath, getTradeApplyPath } from '@/router/routes';
 import { formatRelativeTime } from '@/utils/formatRelativeTime';
 
 import PostSellerCard from './PostSellerCard';
@@ -104,10 +105,15 @@ export default function PostDetailPage() {
     setImageIndex((current) => (current + 1) % images.length);
   };
 
-  const handleChat = () => {
+  const handleChat = async () => {
     if (isOwner || isSoldOut) return;
 
-    window.alert('채팅 기능은 연동 준비 중입니다.');
+    try {
+      const room = await openChatRoom(post.id);
+      navigate(getChatRoomPath(room.id));
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : '채팅방을 열지 못했습니다.');
+    }
   };
 
   const handleTrade = () => {
@@ -484,7 +490,7 @@ export default function PostDetailPage() {
             <button
               className="post-detail-chat"
               type="button"
-              onClick={handleChat}
+              onClick={() => void handleChat()}
               disabled={isSoldOut}
             >
               채팅하기
