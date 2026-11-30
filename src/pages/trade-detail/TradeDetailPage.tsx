@@ -1,11 +1,14 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
-import { useTradeDetail } from '@/hooks/useTrade';
+import { openChatRoom } from '@/api/chat';
+import { useTradeDetail, useAcceptTrade, useCancelTrade } from '@/hooks/useTrade';
 import {
   getReportPath,
   getChatRoomPath,
   getSafeZoneScanPath,
   getTradeReviewPath,
+  getPostDetailPath,
+  ROUTES,
 } from '@/router/routes';
 import { TRADE_STATUS_LABEL, getTrustGrade, type TradeDisplayStatus } from '@/types/trade';
 import PageHeader from '@/components/common/PageHeader/PageHeader';
@@ -46,7 +49,11 @@ const getStepInfo = (status: TradeDisplayStatus) => {
 export default function TradeDetailPage() {
   const { tradeId = '' } = useParams();
   const navigate = useNavigate();
+
   const { data: trade, isPending, isError } = useTradeDetail(tradeId);
+  const { mutate: acceptTradeMutate, isPending: isAccepting } = useAcceptTrade(tradeId);
+  const { mutate: cancelTradeMutate, isPending: isCanceling } = useCancelTrade(tradeId);
+  const [isOpeningChat, setIsOpeningChat] = useState(false);
 
   if (isPending || isError || !trade) {
     return (
@@ -60,7 +67,7 @@ export default function TradeDetailPage() {
   }
 
   const hasDropOffProof = trade.proofRecords.some(
-    (proof) => proof.uploaderRole === 'SELLER' && Boolean(proof.timestamp),
+    (proof) => proof.id === 'drop-off' && Boolean(proof.timestamp),
   );
   const displayStatus: TradeDisplayStatus =
     trade.status === 'ACCEPTED' && (trade.isSafeZoneStored || hasDropOffProof)
@@ -76,6 +83,60 @@ export default function TradeDetailPage() {
 
   const sellerGrade = trade.seller.trustGrade ?? getTrustGrade(trade.seller.trustScore);
   const buyerGrade = trade.buyer.trustGrade ?? getTrustGrade(trade.buyer.trustScore);
+
+  const handleOpenChat = async () => {
+    if (isOpeningChat) return;
+
+    if (!trade.postId) {
+      navigate(getChatRoomPath(trade.id));
+      return;
+    }
+
+    setIsOpeningChat(true);
+    try {
+      const room = await openChatRoom(trade.postId);
+      navigate(getChatRoomPath(room.id));
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : '채팅방을 열지 못했습니다.');
+    } finally {
+      setIsOpeningChat(false);
+    }
+  };
+
+  const handleAccept = () => {
+    if (isAccepting || isCanceling) return;
+    if (!window.confirm('거래 신청을 수락하시겠습니까?')) return;
+
+    acceptTradeMutate(undefined, {
+      onSuccess: () => {
+        window.alert('거래를 수락했습니다.');
+      },
+      onError: (err) => {
+        window.alert(err instanceof Error ? err.message : '거래 수락에 실패했습니다.');
+      },
+    });
+  };
+
+  const handleCancel = () => {
+    if (isAccepting || isCanceling) return;
+
+    const isSeller = trade.myRole === 'SELLER';
+    const confirmMessage = isSeller
+      ? '거래 신청을 거절하시겠습니까?'
+      : '거래 신청을 취소하시겠습니까?';
+
+    if (!window.confirm(confirmMessage)) return;
+
+    cancelTradeMutate(undefined, {
+      onSuccess: () => {
+        window.alert(isSeller ? '거래 신청을 거절했습니다.' : '거래 신청이 취소되었습니다.');
+        navigate(ROUTES.TRADE, { replace: true });
+      },
+      onError: (err) => {
+        window.alert(err instanceof Error ? err.message : '거래 취소에 실패했습니다.');
+      },
+    });
+  };
 
   const handlePrimaryAction = () => {
     if (isCompleted) {
@@ -149,7 +210,11 @@ export default function TradeDetailPage() {
 
         <section
           className="trade-detail__item-card"
-          onClick={() => navigate(`/posts/${trade.postId ?? trade.id}`)}
+          onClick={() => {
+            if (trade.postId) {
+              navigate(getPostDetailPath(trade.postId));
+            }
+          }}
         >
           <div className="trade-detail__item-thumb">
             {trade.imageUrl ? (
@@ -263,48 +328,91 @@ export default function TradeDetailPage() {
       </main>
 
       <footer className="trade-detail__footer">
-        <button
-          type="button"
-          className="trade-detail__btn-chat"
-          onClick={() => navigate(getChatRoomPath(trade.id))}
-        >
-          채팅방
-        </button>
+        {trade.status === 'REQUESTED' && trade.myRole === 'SELLER' ? (
+          <>
+            <button
+              type="button"
+              className="trade-detail__btn-chat"
+              disabled={isAccepting || isCanceling}
+              onClick={handleCancel}
+            >
+              {isCanceling ? '처리 중...' : '거절하기'}
+            </button>
+            <button
+              type="button"
+              className="trade-detail__btn-primary scan"
+              disabled={isAccepting || isCanceling}
+              onClick={handleAccept}
+            >
+              {isAccepting ? '수락 중...' : '거래 수락하기'}
+            </button>
+          </>
+        ) : trade.status === 'REQUESTED' && trade.myRole === 'BUYER' ? (
+          <>
+            <button
+              type="button"
+              className="trade-detail__btn-chat"
+              disabled={isOpeningChat || isCanceling}
+              onClick={() => void handleOpenChat()}
+            >
+              채팅방
+            </button>
+            <button
+              type="button"
+              className="trade-detail__btn-primary scan"
+              disabled={isCanceling}
+              onClick={handleCancel}
+            >
+              {isCanceling ? '취소 중...' : '신청 취소하기'}
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              className="trade-detail__btn-chat"
+              disabled={isOpeningChat}
+              onClick={() => void handleOpenChat()}
+            >
+              채팅방
+            </button>
 
-        <button
-          type="button"
-          className={`trade-detail__btn-primary ${isCompleted ? 'review' : 'scan'}`}
-          disabled={isCompleted && hasReviewed}
-          onClick={handlePrimaryAction}
-        >
-          {isCompleted ? (
-            hasReviewed ? (
-              '리뷰 작성 완료'
-            ) : (
-              '리뷰 쓰기'
-            )
-          ) : (
-            <>
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M3 7V5a2 2 0 0 1 2-2h2" />
-                <path d="M17 3h2a2 2 0 0 1 2 2v2" />
-                <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
-                <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
-                <rect x="7" y="7" width="10" height="10" rx="1" />
-              </svg>
-              Safe Zone 기록하기
-            </>
-          )}
-        </button>
+            <button
+              type="button"
+              className={`trade-detail__btn-primary ${isCompleted ? 'review' : 'scan'}`}
+              disabled={isCompleted && hasReviewed}
+              onClick={handlePrimaryAction}
+            >
+              {isCompleted ? (
+                hasReviewed ? (
+                  '리뷰 작성 완료'
+                ) : (
+                  '리뷰 쓰기'
+                )
+              ) : (
+                <>
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+                    <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                    <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+                    <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                    <rect x="7" y="7" width="10" height="10" rx="1" />
+                  </svg>
+                  Safe Zone 기록하기
+                </>
+              )}
+            </button>
+          </>
+        )}
       </footer>
     </div>
   );
