@@ -10,6 +10,7 @@ import tradeStatusIcon from '@/assets/images/trade-status.svg';
 import trashIcon from '@/assets/images/trash.svg';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useAuthStore } from '@/store/authStore';
+import { mockPosts } from '@/mocks/posts';
 import { getChatRoomPath, getPostEditPath, getTradeApplyPath } from '@/router/routes';
 import { formatRelativeTime } from '@/utils/formatRelativeTime';
 
@@ -32,14 +33,20 @@ export default function PostDetailPage() {
 
   const { isFavorite, toggleFavorite } = useFavorites();
 
+  const isMockPost = Number(postId) < 0;
+
+  const mockPost = isMockPost
+    ? mockPosts.find((item) => item.id === Math.abs(Number(postId)))
+    : undefined;
+
   const {
-    data: post,
+    data: apiPost,
     isLoading,
     isError,
   } = useQuery({
     queryKey: ['posts', postId],
     queryFn: () => getPost(postId!),
-    enabled: Boolean(postId),
+    enabled: Boolean(postId) && !isMockPost,
     refetchOnWindowFocus: false,
     retry: false,
   });
@@ -49,7 +56,27 @@ export default function PostDetailPage() {
     queryFn: getCategories,
   });
 
-  if (isLoading) {
+  const post = isMockPost
+    ? mockPost
+      ? {
+          id: postId!,
+          writerId: mockPost.sellerId,
+          categoryId: null,
+          title: mockPost.title,
+          subject: mockPost.category.split(' · ')[1] ?? '',
+          description: mockPost.description,
+          price: mockPost.price,
+          status: mockPost.status,
+          availableTime: mockPost.availableTime,
+          viewCount: mockPost.viewCount,
+          favoriteCount: mockPost.favoriteCount,
+          createdAt: new Date().toISOString(),
+          images: mockPost.images,
+        }
+      : undefined
+    : apiPost;
+
+  if (!isMockPost && isLoading) {
     return (
       <main className="post-detail-page">
         <div className="post-detail-empty">
@@ -59,12 +86,13 @@ export default function PostDetailPage() {
     );
   }
 
-  if (isError || !post) {
+  if ((!isMockPost && isError) || !post) {
     return (
       <main className="post-detail-page">
         <div className="post-detail-empty">
           <h2>게시글을 찾을 수 없습니다.</h2>
           <p>삭제되었거나 불러올 수 없는 게시글입니다.</p>
+
           <button type="button" onClick={() => navigate('/')}>
             게시판으로 돌아가기
           </button>
@@ -75,12 +103,16 @@ export default function PostDetailPage() {
 
   const category = categories.find((item) => item.id === post.categoryId);
 
-  const categoryName = category ? `${category.classification} · ${post.subject}` : post.subject;
+  const categoryName = mockPost
+    ? mockPost.category
+    : category
+      ? `${category.classification} · ${post.subject}`
+      : post.subject;
 
   const images = post.images.slice(0, 10);
   const isSoldOut = post.status === 'SOLD_OUT';
   const isPostFavorite = isFavorite(Number(post.id));
-  const isOwner = user?.id === post.writerId;
+  const isOwner = !isMockPost && user?.id === post.writerId;
 
   const currentImageIndex = Math.min(imageIndex, Math.max(images.length - 1, 0));
 
@@ -106,10 +138,15 @@ export default function PostDetailPage() {
   };
 
   const handleChat = async () => {
-    if (isOwner || isSoldOut) return;
+    if (isMockPost) {
+      window.alert('예시 게시글은 실제 채팅이 불가능합니다.');
+      return;
+    }
+
+    if (isOwner || isSoldOut || !apiPost) return;
 
     try {
-      const room = await openChatRoom(post.id);
+      const room = await openChatRoom(apiPost.id);
       navigate(getChatRoomPath(room.id));
     } catch (error) {
       window.alert(error instanceof Error ? error.message : '채팅방을 열지 못했습니다.');
@@ -117,9 +154,14 @@ export default function PostDetailPage() {
   };
 
   const handleTrade = () => {
-    if (isOwner || isSoldOut) return;
+    if (isMockPost) {
+      window.alert('예시 게시글은 실제 거래가 불가능합니다.');
+      return;
+    }
 
-    navigate(getTradeApplyPath(post.id));
+    if (isOwner || isSoldOut || !apiPost) return;
+
+    navigate(getTradeApplyPath(apiPost.id));
   };
 
   const handleEdit = () => {
@@ -268,12 +310,14 @@ export default function PostDetailPage() {
         )}
 
         <div className="post-detail-image-count">
-          {images.length > 0 ? currentImageIndex + 1 : 0} / {images.length}
+          {images.length > 0 ? currentImageIndex + 1 : 0}
+          {' / '}
+          {images.length}
         </div>
       </section>
 
       <div className="post-detail-content">
-        <PostSellerCard writerId={post.writerId} />
+        <PostSellerCard writerId={post.writerId} isMockPost={isMockPost} />
 
         <section className="post-detail-product">
           <div className="post-detail-tags">
@@ -290,7 +334,7 @@ export default function PostDetailPage() {
           <strong className="post-detail-price">{post.price.toLocaleString('ko-KR')}원</strong>
 
           <p className="post-detail-meta">
-            {formatRelativeTime(post.createdAt)}
+            {mockPost ? mockPost.createdAt : formatRelativeTime(post.createdAt)}
             {' · 관심 '}
             {post.favoriteCount + Number(isPostFavorite)}
             {' · 조회 '}
@@ -309,12 +353,12 @@ export default function PostDetailPage() {
 
           <div className="post-detail-condition-row">
             <span>카테고리</span>
-            <strong>{category?.name ?? '미등록'}</strong>
+            <strong>{mockPost?.category.split(' · ')[0] ?? category?.name ?? '미등록'}</strong>
           </div>
 
           <div className="post-detail-condition-row">
             <span>학과</span>
-            <strong>{category?.college ?? '미등록'}</strong>
+            <strong>{mockPost?.seller ?? category?.college ?? '미등록'}</strong>
           </div>
 
           <div className="post-detail-condition-row">
@@ -324,7 +368,7 @@ export default function PostDetailPage() {
 
           <div className="post-detail-condition-row">
             <span>물품 상태</span>
-            <strong>정보 없음</strong>
+            <strong>{mockPost?.condition ?? '정보 없음'}</strong>
           </div>
 
           <div className="post-detail-condition-row">
@@ -334,7 +378,9 @@ export default function PostDetailPage() {
 
           <div className="post-detail-condition-row">
             <span>선호 거래 장소</span>
-            <strong className="post-detail-location">정보 없음</strong>
+            <strong className="post-detail-location">
+              {mockPost?.tradeLocation ?? '정보 없음'}
+            </strong>
           </div>
         </section>
       </div>
@@ -365,6 +411,7 @@ export default function PostDetailPage() {
                   onClick={() => void handleStatusChange('ON_SALE')}
                 >
                   <img src={tradeStatusIcon} alt="" />
+
                   <span>판매 중{post.status === 'ON_SALE' ? ' (현재 상태)' : ''}</span>
                 </button>
 
@@ -375,6 +422,7 @@ export default function PostDetailPage() {
                   onClick={() => void handleStatusChange('SOLD_OUT')}
                 >
                   <img src={tradeStatusIcon} alt="" />
+
                   <span>
                     판매 완료
                     {post.status === 'SOLD_OUT' ? ' (현재 상태)' : ''}
@@ -403,6 +451,7 @@ export default function PostDetailPage() {
                   onClick={() => setShowStatusMenu(true)}
                 >
                   <img src={tradeStatusIcon} alt="" />
+
                   <span>
                     거래 상태 변경 <small>(판매중 · 판매완료)</small>
                   </span>
