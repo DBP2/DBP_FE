@@ -9,7 +9,7 @@ import tradeStatusIcon from '@/assets/images/trade-status.svg';
 import trashIcon from '@/assets/images/trash.svg';
 import { useFavorites } from '@/hooks/useFavorites';
 import { useAuthStore } from '@/store/authStore';
-import { getPostEditPath } from '@/router/routes';
+import { getPostEditPath, getTradeApplyPath } from '@/router/routes';
 import { formatRelativeTime } from '@/utils/formatRelativeTime';
 
 import PostSellerCard from './PostSellerCard';
@@ -113,7 +113,7 @@ export default function PostDetailPage() {
   const handleTrade = () => {
     if (isOwner || isSoldOut) return;
 
-    window.alert('거래 신청 기능은 연동 준비 중입니다.');
+    navigate(getTradeApplyPath(post.id));
   };
 
   const handleEdit = () => {

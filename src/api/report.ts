@@ -1,28 +1,65 @@
-import { ApiError } from '@/api/client';
-import { REPORT_TRADES_MOCK, REPORT_USERS_MOCK } from '@/mocks/reportTrades';
+import { request } from '@/api/client';
 import type { ReportRequest, ReportTarget } from '@/types/report';
 
-export function getReportTarget(userId: string, tradeId: string | null): Promise<ReportTarget> {
-  const name = REPORT_USERS_MOCK[userId];
-  if (!name) return Promise.reject(new ApiError(404, '신고 대상을 찾을 수 없어요'));
-
-  const record = tradeId ? REPORT_TRADES_MOCK[tradeId] : undefined;
-
-  return Promise.resolve({
-    id: userId,
-    name,
-    trade:
-      tradeId && record && record.userId === userId
-        ? {
-            id: tradeId,
-            postTitle: record.postTitle,
-            requestedAt: record.requestedAt,
-            photoCount: record.photoCount,
-          }
-        : null,
-  });
+interface BackendTradeForReport {
+  id: number | string;
+  myRole: 'BUYER' | 'SELLER';
+  postTitle?: string;
+  requestedAt?: string;
+  createdAt?: string;
+  postCreatedAt?: string;
+  isSafeZoneStored?: boolean;
+  status?: string;
+  buyer?: { userId?: string; nickname?: string };
+  seller?: { userId?: string; nickname?: string };
 }
 
-export function submitReport(_request: ReportRequest): Promise<void> {
-  return Promise.resolve();
+interface BackendUserProfile {
+  userId?: string;
+  id?: string;
+  nickname?: string;
+}
+
+export async function getReportTarget(
+  userId: string,
+  tradeId: string | null,
+): Promise<ReportTarget> {
+  if (tradeId) {
+    const trade = await request<BackendTradeForReport>(`/trades/${tradeId}`);
+    const partner = trade.myRole === 'BUYER' ? trade.seller : trade.buyer;
+    const photoCount =
+      (trade.postCreatedAt ? 1 : 0) +
+      (trade.isSafeZoneStored ? 1 : 0) +
+      (trade.status === 'DONE' ? 1 : 0);
+
+    return {
+      id: partner?.userId ?? userId,
+      name: partner?.nickname ?? '상대방',
+      trade: {
+        id: String(trade.id),
+        postTitle: trade.postTitle ?? '거래 상품',
+        requestedAt: trade.requestedAt ?? trade.createdAt ?? new Date().toISOString(),
+        photoCount,
+      },
+    };
+  }
+
+  const user = await request<BackendUserProfile>(`/users/${userId}`);
+  return {
+    id: user.userId ?? user.id ?? userId,
+    name: user.nickname ?? '사용자',
+    trade: null,
+  };
+}
+
+export function submitReport(body: ReportRequest): Promise<void> {
+  return request<void>('/reports', {
+    method: 'POST',
+    body: JSON.stringify({
+      targetId: body.targetId,
+      tradeId: body.tradeId ? Number(body.tradeId) : null,
+      type: body.type,
+      reason: body.reason,
+    }),
+  });
 }
