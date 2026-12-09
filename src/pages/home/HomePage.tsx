@@ -6,6 +6,7 @@ import searchIcon from '@/assets/images/search.svg';
 import bannerImage from '@/assets/images/banner.svg';
 import Thumbnail from '@/components/common/Thumbnail/Thumbnail';
 import { useFavorites } from '@/hooks/useFavorites';
+import { mockPosts } from '@/mocks/posts';
 import { getPostDetailPath, ROUTES } from '@/router/routes';
 import { formatRelativeTime } from '@/utils/formatRelativeTime';
 
@@ -29,7 +30,31 @@ export default function HomePage() {
     queryFn: getCategories,
   });
 
-  const posts = data.filter((post) => post.status === 'ON_SALE');
+  const apiPosts = data
+    .filter((post) => post.status === 'ON_SALE')
+    .map((post) => ({
+      id: Number(post.id),
+      title: post.title,
+      price: post.price,
+      college: categories.find((item) => item.id === post.categoryId)?.college || '학과 미등록',
+      createdAt: formatRelativeTime(post.createdAt),
+      images: post.images,
+      favoriteCount: post.favoriteCount,
+    }));
+
+  const examplePosts = mockPosts
+    .filter((post) => post.status === 'ON_SALE')
+    .map((post) => ({
+      id: -post.id,
+      title: post.title,
+      price: post.price,
+      college: post.seller,
+      createdAt: post.createdAt,
+      images: post.images,
+      favoriteCount: post.favoriteCount,
+    }));
+
+  const posts = [...examplePosts, ...apiPosts];
 
   return (
     <section className="home-page">
@@ -56,18 +81,16 @@ export default function HomePage() {
       </div>
 
       <div className="home-page__post-list">
-        {isLoading ? (
-          <p>게시글을 불러오는 중입니다.</p>
-        ) : isError ? (
-          <p>게시글을 불러오지 못했습니다.</p>
-        ) : posts.length === 0 ? (
+        {isLoading && <p>게시글을 불러오는 중입니다.</p>}
+
+        {isError && <p>서버 게시글을 불러오지 못했습니다.</p>}
+
+        {posts.length === 0 && !isLoading && !isError ? (
           <p>현재 거래 가능한 게시글이 없습니다.</p>
         ) : (
           posts.map((post) => {
             const postId = Number(post.id);
             const isPostFavorite = isFavorite(postId);
-
-            const category = categories.find((item) => item.id === post.categoryId);
 
             return (
               <div
@@ -75,7 +98,7 @@ export default function HomePage() {
                 key={post.id}
                 role="link"
                 tabIndex={0}
-                onClick={() => navigate(getPostDetailPath(post.id))}
+                onClick={() => navigate(getPostDetailPath(String(post.id)))}
                 onKeyDown={(event) => {
                   if (event.target !== event.currentTarget) {
                     return;
@@ -83,7 +106,7 @@ export default function HomePage() {
 
                   if (event.key === 'Enter' || event.key === ' ') {
                     event.preventDefault();
-                    navigate(getPostDetailPath(post.id));
+                    navigate(getPostDetailPath(String(post.id)));
                   }
                 }}
               >
@@ -99,9 +122,9 @@ export default function HomePage() {
                   <h3>{post.title}</h3>
 
                   <p>
-                    {category?.college || '학과 미등록'}
+                    {post.college}
                     {' · '}
-                    {formatRelativeTime(post.createdAt)}
+                    {post.createdAt}
                   </p>
 
                   <div className="home-page__post-bottom">
@@ -130,7 +153,7 @@ export default function HomePage() {
                         strokeLinejoin="round"
                         aria-hidden="true"
                       >
-                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l7.78-7.78a5.5 5.5 0 0 0 0-7.78Z" />
+                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78a5.5 5.5 0 0 0 0-7.78Z" />
                       </svg>
 
                       <span>{post.favoriteCount + Number(isPostFavorite)}</span>
