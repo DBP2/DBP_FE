@@ -111,8 +111,10 @@ export default function TradeRecordSheet({
         photos: photos.map((photo) => photo.file),
       });
       onSaved();
-    } catch {
-      setErrorMessage('기록을 저장하지 못했어요. 다시 시도해 주세요.');
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : '기록을 저장하지 못했어요. 다시 시도해 주세요.',
+      );
     }
   };
 
@@ -162,7 +164,9 @@ export default function TradeRecordSheet({
               이 거래에서 물품을 어떻게 처리할까요?
             </h3>
             <div className="trade-record-sheet__actions">
-              {ACTION_OPTIONS.map((option) => (
+              {ACTION_OPTIONS.filter(
+                (option) => !defaultAction || option.value === defaultAction,
+              ).map((option) => (
                 <OptionCard
                   key={option.value}
                   type="radio"
