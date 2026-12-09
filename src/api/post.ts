@@ -1,5 +1,6 @@
 import { request } from '@/api/client';
 import type { CreatePostRequest, CreatePostResponse } from '@/types/post';
+import type { SafeZone } from '@/types/safeZone';
 
 export interface Category {
   id: string;
@@ -24,6 +25,7 @@ export interface PostResponse {
   favoriteCount: number;
   createdAt: string;
   images: string[];
+  safeZones?: SafeZone[];
 }
 
 export interface PostSearchParams {
@@ -81,6 +83,10 @@ async function toFormData(post: CreatePostRequest): Promise<FormData> {
 
   post.images.forEach((image) => {
     formData.append('photos', image);
+  });
+
+  post.safeZoneIds.forEach((safeZoneId) => {
+    formData.append('safeZoneIds', safeZoneId);
   });
 
   return formData;

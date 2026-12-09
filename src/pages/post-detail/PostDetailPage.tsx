@@ -379,7 +379,8 @@ export default function PostDetailPage() {
           <div className="post-detail-condition-row">
             <span>선호 거래 장소</span>
             <strong className="post-detail-location">
-              {mockPost?.tradeLocation ?? '정보 없음'}
+              {mockPost?.tradeLocation ??
+                (apiPost?.safeZones?.map((zone) => zone.name).join(', ') || '정보 없음')}
             </strong>
           </div>
         </section>

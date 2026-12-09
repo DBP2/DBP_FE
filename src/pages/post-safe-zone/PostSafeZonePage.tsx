@@ -18,17 +18,6 @@ import './PostSafeZonePage.css';
 const MESSAGE_MAX_LENGTH = 200;
 const STORAGE_KEY = 'campus-posts';
 
-function fileToDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(new Error('이미지를 읽지 못했습니다.'));
-
-    reader.readAsDataURL(file);
-  });
-}
-
 export default function PostSafeZonePage() {
   const navigate = useNavigate();
   const draft = usePostDraftStore((state) => state.draft);
@@ -67,48 +56,33 @@ export default function PostSafeZonePage() {
     setSaving(true);
 
     try {
-      const imageData = await Promise.all(draft.images.map(fileToDataUrl));
-
       const response = await createPost.mutateAsync({
         ...draft,
         safeZoneIds: selectedIds,
         messageToBuyer: message.trim(),
       });
 
-      const stored = localStorage.getItem(STORAGE_KEY);
-      const posts = stored ? JSON.parse(stored) : {};
-
-      const condition =
-        draft.condition === 'HIGH' ? '상' : draft.condition === 'MEDIUM' ? '중' : '하';
-
-      posts[response.id] = {
-        title: draft.title,
-        category: draft.category,
-        department: draft.department,
-        subject: draft.courseName,
-        description: draft.description,
-        price: String(draft.price),
-        condition,
-        tradeMethods: draft.tradeMethods,
-        availableTime: draft.availableTime,
-        images: imageData,
-        safeZoneIds: selectedIds,
-        messageToBuyer: message.trim(),
-        tradeLocation: safeZones
-          .filter((zone) => selectedIds.includes(zone.id))
-          .map((zone) => zone.name)
-          .join(', '),
-      };
-
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
+      try {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        const posts = stored ? JSON.parse(stored) : {};
+        posts[response.id] = {
+          condition: draft.condition === 'HIGH' ? '상' : draft.condition === 'MEDIUM' ? '중' : '하',
+          tradeMethods: draft.tradeMethods,
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(posts));
+      } catch {
+        localStorage.removeItem(STORAGE_KEY);
+      }
 
       clearDraft();
 
       navigate(ROUTES.HOME, {
         replace: true,
       });
-    } catch {
-      setErrorMessage('판매 등록에 실패했어요. 다시 시도해 주세요.');
+    } catch (error) {
+      setErrorMessage(
+        error instanceof Error ? error.message : '판매 등록에 실패했어요. 다시 시도해 주세요.',
+      );
     } finally {
       setSaving(false);
     }
