@@ -9,9 +9,10 @@ import editIcon from '@/assets/images/edit.svg';
 import tradeStatusIcon from '@/assets/images/trade-status.svg';
 import trashIcon from '@/assets/images/trash.svg';
 import { useFavorites } from '@/hooks/useFavorites';
+import { useApplyTrade, useTrades } from '@/hooks/useTrade';
 import { useAuthStore } from '@/store/authStore';
 import { mockPosts } from '@/mocks/posts';
-import { getChatRoomPath, getPostEditPath, getTradeApplyPath } from '@/router/routes';
+import { getChatRoomPath, getPostEditPath, getTradeDetailPath } from '@/router/routes';
 import { formatRelativeTime } from '@/utils/formatRelativeTime';
 
 import PostSellerCard from './PostSellerCard';
@@ -24,6 +25,8 @@ export default function PostDetailPage() {
   const { postId } = useParams();
   const queryClient = useQueryClient();
   const user = useAuthStore((state) => state.user);
+  const { data: myTrades = [] } = useTrades();
+  const { mutateAsync: applyTrade, isPending: isApplying } = useApplyTrade();
 
   const [imageIndex, setImageIndex] = useState(0);
   const [showMenu, setShowMenu] = useState(false);
@@ -113,6 +116,10 @@ export default function PostDetailPage() {
   const isSoldOut = post.status === 'SOLD_OUT';
   const isPostFavorite = isFavorite(Number(post.id));
   const isOwner = !isMockPost && user?.id === post.writerId;
+  const myActiveTrade = myTrades.find(
+    (trade) =>
+      trade.postId === post.id && (trade.status === 'REQUESTED' || trade.status === 'ACCEPTED'),
+  );
 
   const currentImageIndex = Math.min(imageIndex, Math.max(images.length - 1, 0));
 
@@ -153,15 +160,26 @@ export default function PostDetailPage() {
     }
   };
 
-  const handleTrade = () => {
+  const handleTrade = async () => {
     if (isMockPost) {
       window.alert('예시 게시글은 실제 거래가 불가능합니다.');
       return;
     }
 
-    if (isOwner || isSoldOut || !apiPost) return;
+    if (myActiveTrade) {
+      navigate(getTradeDetailPath(myActiveTrade.id));
+      return;
+    }
 
-    navigate(getTradeApplyPath(apiPost.id));
+    if (isOwner || isSoldOut || !apiPost || isApplying) return;
+    if (!window.confirm('채팅으로 거래 장소를 정하셨나요? 거래를 신청할게요.')) return;
+
+    try {
+      const trade = await applyTrade({ postId: apiPost.id, sellerId: apiPost.writerId });
+      navigate(getTradeDetailPath(String(trade.id)));
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : '거래를 신청하지 못했습니다.');
+    }
   };
 
   const handleEdit = () => {
@@ -549,10 +567,10 @@ export default function PostDetailPage() {
             <button
               className="post-detail-trade"
               type="button"
-              onClick={handleTrade}
-              disabled={isSoldOut}
+              onClick={() => void handleTrade()}
+              disabled={isSoldOut || isApplying}
             >
-              {isSoldOut ? '판매 완료' : '거래 신청'}
+              {isSoldOut ? '판매 완료' : myActiveTrade ? '신청한 거래 보기' : '거래 신청'}
             </button>
           </>
         )}

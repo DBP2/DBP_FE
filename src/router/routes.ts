@@ -8,7 +8,6 @@ export const ROUTES = {
   POST_DETAIL: '/posts/:postId',
   POST_CREATE: '/posts/new',
   POST_EDIT: '/posts/:postId/edit',
-  TRADE_APPLY: '/posts/:postId/trade',
   TRADE: '/trade',
   TRADE_DETAIL: '/trade/:tradeId',
   TRADE_REVIEW: '/trade/:tradeId/review',
@@ -24,8 +23,6 @@ export const ROUTES = {
 export const getChatRoomPath = (roomId: string) => `/chat/${roomId}`;
 
 export const getTradeDetailPath = (tradeId: string) => `/trade/${tradeId}`;
-
-export const getTradeApplyPath = (postId: string | number) => `/posts/${postId}/trade`;
 
 export const getReportPath = (userId: string, tradeId?: string) =>
   tradeId ? `/report/${userId}?tradeId=${encodeURIComponent(tradeId)}` : `/report/${userId}`;
