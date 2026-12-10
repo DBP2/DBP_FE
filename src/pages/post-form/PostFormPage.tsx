@@ -3,7 +3,6 @@ import type { ChangeEvent, FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { getPost, getCategories, updatePost } from '@/api/post';
-import { useCreatePost } from '@/hooks/useCreatePost';
 import { usePostDraftStore } from '@/store/postDraftStore';
 import { ROUTES, getPostDetailPath } from '@/router/routes';
 import type { PostDraft, TradeMethod, ItemCondition } from '@/types/post';
@@ -105,7 +104,6 @@ export default function PostFormPage() {
   const { postId } = useParams<{ postId: string }>();
   const isEditing = Boolean(postId);
 
-  const createPost = useCreatePost();
   const setDraft = usePostDraftStore((state) => state.setDraft);
 
   const [form, setForm] = useState<FormState>(initialForm);
@@ -207,17 +205,6 @@ export default function PostFormPage() {
     setErrorMessage('');
   }
 
-  function toggleTradeMethod(method: TradeMethod) {
-    setForm((previous) => ({
-      ...previous,
-      tradeMethods: previous.tradeMethods.includes(method)
-        ? previous.tradeMethods.filter((value) => value !== method)
-        : [...previous.tradeMethods, method],
-    }));
-
-    setErrorMessage('');
-  }
-
   function validate(): string {
     if (images.length < 1) {
       return '사진을 최소 1장 등록해 주세요.';
@@ -249,10 +236,6 @@ export default function PostFormPage() {
 
     if (!form.price.trim() || !Number.isInteger(Number(form.price)) || Number(form.price) <= 0) {
       return '올바른 가격을 입력해 주세요.';
-    }
-
-    if (form.tradeMethods.length === 0) {
-      return '거래 방식을 선택해 주세요.';
     }
 
     if (!form.availableTime.trim()) {
@@ -298,7 +281,7 @@ export default function PostFormPage() {
       description: form.description.trim(),
       price: Number(form.price),
       condition: form.condition,
-      tradeMethods: form.tradeMethods,
+      tradeMethods: ['SAFE_ZONE'],
       availableTime: form.availableTime.trim(),
     };
 
@@ -326,27 +309,8 @@ export default function PostFormPage() {
         return;
       }
 
-      if (draft.tradeMethods.includes('SAFE_ZONE')) {
-        setDraft(draft);
-        navigate(ROUTES.POST_SAFE_ZONE);
-        return;
-      }
-
-      const response = await createPost.mutateAsync({
-        ...draft,
-        safeZoneIds: [],
-        messageToBuyer: '',
-      });
-
-      saveLocalPost(response.id, draft);
-
-      await queryClient.invalidateQueries({
-        queryKey: ['posts'],
-      });
-
-      navigate(getPostDetailPath(response.id), {
-        replace: true,
-      });
+      setDraft(draft);
+      navigate(ROUTES.POST_SAFE_ZONE);
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : '게시글 저장 중 오류가 발생했습니다.',
@@ -523,29 +487,6 @@ export default function PostFormPage() {
       </section>
 
       <section className="post-form-section">
-        <h2>거래 방식</h2>
-        <p>거래 방식은 중복 선택할 수 있습니다.</p>
-
-        <div className="post-form-trade-options">
-          <label>
-            <input
-              type="checkbox"
-              checked={form.tradeMethods.includes('SAFE_ZONE')}
-              onChange={() => toggleTradeMethod('SAFE_ZONE')}
-            />
-            Safe Zone
-          </label>
-
-          <label>
-            <input
-              type="checkbox"
-              checked={form.tradeMethods.includes('DIRECT')}
-              onChange={() => toggleTradeMethod('DIRECT')}
-            />
-            교내 직거래
-          </label>
-        </div>
-
         <label htmlFor="post-available-time">거래 가능 시간</label>
 
         <input
@@ -557,12 +498,8 @@ export default function PostFormPage() {
       </section>
 
       <BottomBar errorMessage={errorMessage}>
-        <button
-          type="submit"
-          disabled={saving || createPost.isPending}
-          className="post-form-submit"
-        >
-          {saving || createPost.isPending ? '저장 중...' : isEditing ? '수정 완료' : '다음'}
+        <button type="submit" disabled={saving} className="post-form-submit">
+          {saving ? '저장 중...' : isEditing ? '수정 완료' : '다음'}
         </button>
       </BottomBar>
     </form>
