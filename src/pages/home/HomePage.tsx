@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router';
 import { getPosts, getCategories } from '@/api/post';
 import searchIcon from '@/assets/images/search.svg';
 import bannerImage from '@/assets/images/banner.svg';
+import mascotImage from '@/assets/images/mascot_cheer.png';
 import Thumbnail from '@/components/common/Thumbnail/Thumbnail';
 import { useFavorites } from '@/hooks/useFavorites';
 import { getPostDetailPath, ROUTES } from '@/router/routes';
@@ -68,12 +69,20 @@ export default function HomePage() {
       </div>
 
       <div className="home-page__post-list">
-        {isLoading && <p>게시글을 불러오는 중입니다.</p>}
+        {isLoading && <p className="home-page__state">게시글을 불러오는 중이에요</p>}
 
-        {isError && <p>서버 게시글을 불러오지 못했습니다.</p>}
+        {isError && <p className="home-page__state">게시글을 불러오지 못했어요</p>}
 
         {posts.length === 0 && !isLoading && !isError ? (
-          <p>현재 거래 가능한 게시글이 없습니다.</p>
+          <div className="home-page__empty">
+            <img className="home-page__empty-image" src={mascotImage} alt="" />
+            <p className="home-page__empty-title">아직 올라온 게시글이 없어요</p>
+            <p className="home-page__empty-desc">
+              우리 학교 첫 교재를 올려 보세요.
+              <br />
+              오른쪽 아래 글쓰기 버튼으로 시작할 수 있어요.
+            </p>
+          </div>
         ) : (
           posts.map((post) => {
             const postId = Number(post.id);
