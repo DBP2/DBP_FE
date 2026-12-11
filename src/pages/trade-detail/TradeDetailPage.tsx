@@ -84,6 +84,7 @@ export default function TradeDetailPage() {
 
   const isCompleted = trade.status === 'DONE';
   const hasReviewed = Boolean(trade.hasReviewed);
+  const canReview = isCompleted && trade.myRole === 'BUYER' && !hasReviewed;
   const partnerId = trade.myRole === 'BUYER' ? trade.seller.id : trade.buyer.id;
 
   const sellerGrade = trade.seller.trustGrade ?? getTrustGrade(trade.seller.trustScore);
@@ -145,7 +146,7 @@ export default function TradeDetailPage() {
 
   const handlePrimaryAction = () => {
     if (isCompleted) {
-      if (!hasReviewed) {
+      if (canReview) {
         navigate(getTradeReviewPath(trade.id));
       }
     } else if (canComplete) {
@@ -397,11 +398,13 @@ export default function TradeDetailPage() {
             <button
               type="button"
               className={`trade-detail__btn-primary ${isCompleted ? 'review' : 'scan'}`}
-              disabled={(isCompleted && hasReviewed) || isCompleting}
+              disabled={(isCompleted && !canReview) || isCompleting}
               onClick={handlePrimaryAction}
             >
               {isCompleted ? (
-                hasReviewed ? (
+                trade.myRole !== 'BUYER' ? (
+                  '거래 완료'
+                ) : hasReviewed ? (
                   '리뷰 작성 완료'
                 ) : (
                   '리뷰 쓰기'

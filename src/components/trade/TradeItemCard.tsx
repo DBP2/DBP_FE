@@ -87,7 +87,7 @@ export default function TradeItemCard({ item, onClick }: TradeItemCardProps) {
           </div>
         </div>
 
-        {isCompleted && (
+        {isCompleted && item.type === 'BUY' && (
           <button
             type="button"
             className={cn(
