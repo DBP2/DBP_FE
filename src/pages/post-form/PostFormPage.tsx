@@ -205,6 +205,17 @@ export default function PostFormPage() {
     setErrorMessage('');
   }
 
+  function toggleTradeMethod(method: TradeMethod) {
+    setForm((previous) => ({
+      ...previous,
+      tradeMethods: previous.tradeMethods.includes(method)
+        ? previous.tradeMethods.filter((value) => value !== method)
+        : [...previous.tradeMethods, method],
+    }));
+
+    setErrorMessage('');
+  }
+
   function validate(): string {
     if (images.length < 1) {
       return '사진을 최소 1장 등록해 주세요.';
@@ -236,6 +247,10 @@ export default function PostFormPage() {
 
     if (!form.price.trim() || !Number.isInteger(Number(form.price)) || Number(form.price) <= 0) {
       return '올바른 가격을 입력해 주세요.';
+    }
+
+    if (form.tradeMethods.length === 0) {
+      return '거래 방식을 선택해 주세요.';
     }
 
     if (!form.availableTime.trim()) {
@@ -281,7 +296,7 @@ export default function PostFormPage() {
       description: form.description.trim(),
       price: Number(form.price),
       condition: form.condition,
-      tradeMethods: ['SAFE_ZONE'],
+      tradeMethods: form.tradeMethods,
       availableTime: form.availableTime.trim(),
     };
 
@@ -487,6 +502,29 @@ export default function PostFormPage() {
       </section>
 
       <section className="post-form-section">
+        <h2>거래 방식</h2>
+        <p>거래 방식은 중복 선택할 수 있습니다.</p>
+
+        <div className="post-form-trade-options">
+          <label>
+            <input
+              type="checkbox"
+              checked={form.tradeMethods.includes('SAFE_ZONE')}
+              onChange={() => toggleTradeMethod('SAFE_ZONE')}
+            />
+            Safe Zone
+          </label>
+
+          <label>
+            <input
+              type="checkbox"
+              checked={form.tradeMethods.includes('DIRECT')}
+              onChange={() => toggleTradeMethod('DIRECT')}
+            />
+            교내 직거래
+          </label>
+        </div>
+
         <label htmlFor="post-available-time">거래 가능 시간</label>
 
         <input
