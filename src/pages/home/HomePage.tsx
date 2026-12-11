@@ -6,7 +6,6 @@ import searchIcon from '@/assets/images/search.svg';
 import bannerImage from '@/assets/images/banner.svg';
 import Thumbnail from '@/components/common/Thumbnail/Thumbnail';
 import { useFavorites } from '@/hooks/useFavorites';
-import { mockPosts } from '@/mocks/posts';
 import { getPostDetailPath, ROUTES } from '@/router/routes';
 import { formatRelativeTime } from '@/utils/formatRelativeTime';
 
@@ -42,19 +41,7 @@ export default function HomePage() {
       favoriteCount: post.favoriteCount,
     }));
 
-  const examplePosts = mockPosts
-    .filter((post) => post.status === 'ON_SALE')
-    .map((post) => ({
-      id: -post.id,
-      title: post.title,
-      price: post.price,
-      college: post.seller,
-      createdAt: post.createdAt,
-      images: post.images,
-      favoriteCount: post.favoriteCount,
-    }));
-
-  const posts = [...examplePosts, ...apiPosts];
+  const posts = apiPosts;
 
   return (
     <section className="home-page">

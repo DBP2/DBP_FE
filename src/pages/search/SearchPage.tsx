@@ -8,7 +8,6 @@ import { getPosts, getCategories } from '@/api/post';
 import { getPostDetailPath, ROUTES } from '@/router/routes';
 import { useFavorites } from '@/hooks/useFavorites';
 import { formatRelativeTime } from '@/utils/formatRelativeTime';
-import { mockPosts } from '@/mocks/posts';
 
 import './SearchPage.css';
 
@@ -23,7 +22,6 @@ const sortValues: Record<SortType, string> = {
 
 export default function SearchPage() {
   const navigate = useNavigate();
-  const [referenceTime] = useState(() => Date.now());
 
   const [searchQuery, setSearchQuery] = useState('');
   const [category, setCategory] = useState('전체');
@@ -105,40 +103,7 @@ export default function SearchPage() {
     };
   });
 
-  const examplePosts = mockPosts.map((post) => ({
-    id: -post.id,
-    title: post.title,
-    subject: post.category.split(' · ')[1] ?? '',
-    price: post.price,
-    status: post.status,
-    college: post.seller,
-    classification: post.category.split(' · ')[0] ?? '',
-    createdAt: post.createdAt,
-    timestamp: referenceTime - (Number.parseInt(post.createdAt, 10) || 0) * 60000,
-    images: post.images,
-    favoriteCount: post.favoriteCount,
-  }));
-
-  const filteredExamplePosts = examplePosts.filter((post) => {
-    const keyword = searchQuery.trim().toLowerCase();
-
-    const matchesKeyword =
-      post.title.toLowerCase().includes(keyword) || post.subject.toLowerCase().includes(keyword);
-
-    const matchesCategory = category === '전체' || post.classification === category;
-
-    const matchesDepartment = department === '전체' || post.college === department;
-
-    const matchesMinPrice = minPrice === '' || post.price >= Number(minPrice);
-
-    const matchesMaxPrice = maxPrice === '' || post.price <= Number(maxPrice);
-
-    return (
-      matchesKeyword && matchesCategory && matchesDepartment && matchesMinPrice && matchesMaxPrice
-    );
-  });
-
-  const filteredPosts = [...filteredExamplePosts, ...apiPosts]
+  const filteredPosts = apiPosts
     .filter((post) => {
       const subjectKeyword = subject.trim().toLowerCase();
 
