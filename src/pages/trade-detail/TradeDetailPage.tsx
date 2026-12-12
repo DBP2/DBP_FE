@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react';
 import { useParams, useNavigate } from 'react-router';
 import { openChatRoom } from '@/api/chat';
-import { useTradeDetail, useAcceptTrade, useCancelTrade } from '@/hooks/useTrade';
+import { useTradeDetail, useAcceptTrade, useCancelTrade, useCompleteTrade } from '@/hooks/useTrade';
 import {
   getReportPath,
   getChatRoomPath,
@@ -53,6 +53,7 @@ export default function TradeDetailPage() {
   const { data: trade, isPending, isError } = useTradeDetail(tradeId);
   const { mutate: acceptTradeMutate, isPending: isAccepting } = useAcceptTrade(tradeId);
   const { mutate: cancelTradeMutate, isPending: isCanceling } = useCancelTrade(tradeId);
+  const { mutate: completeTradeMutate, isPending: isCompleting } = useCompleteTrade(tradeId);
   const [isOpeningChat, setIsOpeningChat] = useState(false);
 
   if (isPending || isError || !trade) {
@@ -69,6 +70,10 @@ export default function TradeDetailPage() {
   const hasDropOffProof = trade.proofRecords.some(
     (proof) => proof.id === 'drop-off' && Boolean(proof.timestamp),
   );
+  const hasPickUpProof = trade.proofRecords.some(
+    (proof) => proof.id === 'pick-up' && Boolean(proof.timestamp),
+  );
+  const canComplete = trade.status === 'ACCEPTED' && hasPickUpProof;
   const displayStatus: TradeDisplayStatus =
     trade.status === 'ACCEPTED' && (trade.isSafeZoneStored || hasDropOffProof)
       ? 'SAFE_ZONE'
@@ -79,6 +84,7 @@ export default function TradeDetailPage() {
 
   const isCompleted = trade.status === 'DONE';
   const hasReviewed = Boolean(trade.hasReviewed);
+  const canReview = isCompleted && trade.myRole === 'BUYER' && !hasReviewed;
   const partnerId = trade.myRole === 'BUYER' ? trade.seller.id : trade.buyer.id;
 
   const sellerGrade = trade.seller.trustGrade ?? getTrustGrade(trade.seller.trustScore);
@@ -140,9 +146,21 @@ export default function TradeDetailPage() {
 
   const handlePrimaryAction = () => {
     if (isCompleted) {
-      if (!hasReviewed) {
+      if (canReview) {
         navigate(getTradeReviewPath(trade.id));
       }
+    } else if (canComplete) {
+      if (isCompleting) return;
+      if (!window.confirm('거래를 완료하시겠습니까?')) return;
+
+      completeTradeMutate(undefined, {
+        onSuccess: () => {
+          window.alert('거래를 완료했습니다.');
+        },
+        onError: (err) => {
+          window.alert(err instanceof Error ? err.message : '거래 완료에 실패했습니다.');
+        },
+      });
     } else {
       navigate(getSafeZoneScanPath(trade.id));
     }
@@ -380,15 +398,19 @@ export default function TradeDetailPage() {
             <button
               type="button"
               className={`trade-detail__btn-primary ${isCompleted ? 'review' : 'scan'}`}
-              disabled={isCompleted && hasReviewed}
+              disabled={(isCompleted && !canReview) || isCompleting}
               onClick={handlePrimaryAction}
             >
               {isCompleted ? (
-                hasReviewed ? (
+                trade.myRole !== 'BUYER' ? (
+                  '거래 완료'
+                ) : hasReviewed ? (
                   '리뷰 작성 완료'
                 ) : (
                   '리뷰 쓰기'
                 )
+              ) : canComplete ? (
+                '거래 완료'
               ) : (
                 <>
                   <svg

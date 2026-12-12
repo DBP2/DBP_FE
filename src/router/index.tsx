@@ -17,7 +17,6 @@ import SearchPage from '@/pages/search/SearchPage';
 import SignupPage from '@/pages/signup/SignupPage';
 import SignupCompletePage from '@/pages/signup-complete/SignupCompletePage';
 import TradePage from '@/pages/trade/TradePage';
-import TradeApplyPage from '@/pages/trade-apply/TradeApplyPage';
 import TradeDetailPage from '@/pages/trade-detail/TradeDetailPage';
 import TradeReviewPage from '@/pages/trade-review/TradeReviewPage';
 import WelcomePage from '@/pages/welcome/WelcomePage';
@@ -62,7 +61,6 @@ export const router = createBrowserRouter([
           { path: ROUTES.REPORT, element: <ReportPage /> },
           { path: ROUTES.SAFE_ZONE_CODE, element: <SafeZoneCodePage /> },
           { path: ROUTES.POST_SAFE_ZONE, element: <PostSafeZonePage /> },
-          { path: ROUTES.TRADE_APPLY, element: <TradeApplyPage /> },
           { path: ROUTES.TRADE_DETAIL, element: <TradeDetailPage /> },
           { path: ROUTES.TRADE_REVIEW, element: <TradeReviewPage /> },
           { path: ROUTES.SEARCH, element: <SearchPage /> },

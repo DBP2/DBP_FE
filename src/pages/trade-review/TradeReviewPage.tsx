@@ -30,6 +30,8 @@ export default function TradeReviewPage() {
   if (isPending) return <div className="trade-review-modal__state">로딩 중...</div>;
   if (isError || !trade)
     return <div className="trade-review-modal__state">거래 정보를 불러올 수 없습니다.</div>;
+  if (trade.status !== 'DONE' || trade.myRole !== 'BUYER' || trade.hasReviewed)
+    return <div className="trade-review-modal__state">작성할 수 있는 리뷰가 없어요.</div>;
 
   const traderName = trade.myRole === 'BUYER' ? trade.seller.nickname : trade.buyer.nickname;
   const lastProofTime =
@@ -74,8 +76,8 @@ export default function TradeReviewPage() {
         tags: selectedTags,
       });
       navigate(-1);
-    } catch {
-      alert('리뷰 제출 중 오류가 발생했습니다.');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : '리뷰 제출 중 오류가 발생했습니다.');
     }
   };
 

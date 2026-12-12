@@ -1,3 +1,5 @@
+import { useAuthStore } from '@/store/authStore';
+
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '';
 
 export class ApiError extends Error {
@@ -22,6 +24,9 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   });
 
   if (!res.ok) {
+    if (res.status === 401 && path !== '/login') {
+      useAuthStore.getState().logout();
+    }
     const body = (await res.json().catch(() => null)) as { message?: string } | null;
     throw new ApiError(res.status, body?.message ?? res.statusText);
   }

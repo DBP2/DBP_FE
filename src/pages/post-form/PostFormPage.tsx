@@ -3,7 +3,6 @@ import type { ChangeEvent, FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { getPost, getCategories, updatePost } from '@/api/post';
-import { useCreatePost } from '@/hooks/useCreatePost';
 import { usePostDraftStore } from '@/store/postDraftStore';
 import { ROUTES, getPostDetailPath } from '@/router/routes';
 import type { PostDraft, TradeMethod, ItemCondition } from '@/types/post';
@@ -105,7 +104,6 @@ export default function PostFormPage() {
   const { postId } = useParams<{ postId: string }>();
   const isEditing = Boolean(postId);
 
-  const createPost = useCreatePost();
   const setDraft = usePostDraftStore((state) => state.setDraft);
 
   const [form, setForm] = useState<FormState>(initialForm);
@@ -326,27 +324,8 @@ export default function PostFormPage() {
         return;
       }
 
-      if (draft.tradeMethods.includes('SAFE_ZONE')) {
-        setDraft(draft);
-        navigate(ROUTES.POST_SAFE_ZONE);
-        return;
-      }
-
-      const response = await createPost.mutateAsync({
-        ...draft,
-        safeZoneIds: [],
-        messageToBuyer: '',
-      });
-
-      saveLocalPost(response.id, draft);
-
-      await queryClient.invalidateQueries({
-        queryKey: ['posts'],
-      });
-
-      navigate(getPostDetailPath(response.id), {
-        replace: true,
-      });
+      setDraft(draft);
+      navigate(ROUTES.POST_SAFE_ZONE);
     } catch (error) {
       setErrorMessage(
         error instanceof Error ? error.message : '게시글 저장 중 오류가 발생했습니다.',
@@ -557,12 +536,8 @@ export default function PostFormPage() {
       </section>
 
       <BottomBar errorMessage={errorMessage}>
-        <button
-          type="submit"
-          disabled={saving || createPost.isPending}
-          className="post-form-submit"
-        >
-          {saving || createPost.isPending ? '저장 중...' : isEditing ? '수정 완료' : '다음'}
+        <button type="submit" disabled={saving} className="post-form-submit">
+          {saving ? '저장 중...' : isEditing ? '수정 완료' : '다음'}
         </button>
       </BottomBar>
     </form>
