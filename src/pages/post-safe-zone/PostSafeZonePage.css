@@ -72,6 +72,20 @@
   font-weight: 500;
 }
 
+.post-safe-zone-page__required {
+  color: var(--color-primary);
+}
+
+.post-safe-zone-page__empty {
+  padding: 24px 16px;
+  border: 1px dashed var(--color-border);
+  border-radius: 16px;
+  background: var(--color-white);
+  color: var(--color-text-caption);
+  font-size: 14px;
+  text-align: center;
+}
+
 .post-safe-zone-page__zones {
   display: flex;
   flex-direction: column;
