@@ -27,16 +27,10 @@ export default function PostSafeZonePage() {
 
   const createPost = useCreatePost();
 
-  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [message, setMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  const toggleSafeZone = (id: string) => {
-    setSelectedIds((prev) =>
-      prev.includes(id) ? prev.filter((selectedId) => selectedId !== id) : [...prev, id],
-    );
-  };
 
   const handleSubmit = async () => {
     setErrorMessage(null);
@@ -46,7 +40,7 @@ export default function PostSafeZonePage() {
       return;
     }
 
-    if (selectedIds.length === 0) {
+    if (!selectedId) {
       setErrorMessage('거래 장소를 선택해 주세요.');
       return;
     }
@@ -58,7 +52,7 @@ export default function PostSafeZonePage() {
     try {
       const response = await createPost.mutateAsync({
         ...draft,
-        safeZoneIds: selectedIds,
+        safeZoneIds: [selectedId],
         messageToBuyer: message.trim(),
       });
 
@@ -113,20 +107,27 @@ export default function PostSafeZonePage() {
 
         <div className="post-safe-zone-page__field">
           <h3 className="post-safe-zone-page__label">
-            거래 장소 <span className="post-safe-zone-page__label-sub">(중복 선택 가능)</span>
+            거래 장소 <span className="post-safe-zone-page__required">*</span>{' '}
+            <span className="post-safe-zone-page__label-sub">(1곳 선택)</span>
           </h3>
 
           {isError ? (
             <ErrorState message="장소 목록을 불러오지 못했어요" onRetry={() => void refetch()} />
+          ) : !isPending && safeZones.length === 0 ? (
+            <p className="post-safe-zone-page__empty">
+              우리 학교에 등록된 Safe Zone이 아직 없어요.
+            </p>
           ) : (
             <ul className="post-safe-zone-page__zones">
               {safeZones.map((zone) => (
                 <li key={zone.id}>
                   <OptionCard
+                    type="radio"
+                    name="safe-zone"
                     title={zone.name}
                     description={`${zone.location} · ${zone.operatingHours}`}
-                    checked={selectedIds.includes(zone.id)}
-                    onChange={() => toggleSafeZone(zone.id)}
+                    checked={selectedId === zone.id}
+                    onChange={() => setSelectedId(zone.id)}
                   />
                 </li>
               ))}
@@ -161,16 +162,10 @@ export default function PostSafeZonePage() {
       <BottomBar errorMessage={errorMessage}>
         <Button
           fullWidth
-          disabled={
-            isPending || isError || selectedIds.length === 0 || createPost.isPending || saving
-          }
+          disabled={isPending || isError || !selectedId || createPost.isPending || saving}
           onClick={() => void handleSubmit()}
         >
-          {saving || createPost.isPending
-            ? '저장 중...'
-            : selectedIds.length > 0
-              ? `판매 등록하기 (${selectedIds.length}곳)`
-              : '판매 등록하기'}
+          {saving || createPost.isPending ? '저장 중...' : '판매 등록하기'}
         </Button>
       </BottomBar>
     </section>
