@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ChangeEvent, FormEvent } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { getPost, getCategories, updatePost } from '@/api/post';
+import { createPost, getPost, getCategories, updatePost } from '@/api/post';
 import { usePostDraftStore } from '@/store/postDraftStore';
 import { ROUTES, getPostDetailPath } from '@/router/routes';
 import type { PostDraft, TradeMethod, ItemCondition } from '@/types/post';
@@ -109,6 +109,7 @@ export default function PostFormPage() {
   const [form, setForm] = useState<FormState>(initialForm);
   const [images, setImages] = useState<File[]>([]);
   const [previews, setPreviews] = useState<string[]>([]);
+  const [savedSafeZoneIds, setSavedSafeZoneIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(isEditing);
   const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -139,12 +140,11 @@ export default function PostFormPage() {
           description: post.description,
           price: String(post.price),
           condition: normalizeCondition(saved?.condition || ''),
-          tradeMethods: (saved?.tradeMethods || []).filter(
-            (method): method is TradeMethod => method === 'SAFE_ZONE' || method === 'DIRECT',
-          ),
+          tradeMethods: post.safeZones?.length ? ['SAFE_ZONE'] : ['DIRECT'],
           availableTime: post.availableTime || '',
         });
 
+        setSavedSafeZoneIds((post.safeZones ?? []).map((zone) => zone.id));
         setImages(loadedImages);
       } catch (error) {
         if (!cancelled) {
@@ -205,12 +205,10 @@ export default function PostFormPage() {
     setErrorMessage('');
   }
 
-  function toggleTradeMethod(method: TradeMethod) {
+  function selectTradeMethod(method: TradeMethod) {
     setForm((previous) => ({
       ...previous,
-      tradeMethods: previous.tradeMethods.includes(method)
-        ? previous.tradeMethods.filter((value) => value !== method)
-        : [...previous.tradeMethods, method],
+      tradeMethods: [method],
     }));
 
     setErrorMessage('');
@@ -307,7 +305,7 @@ export default function PostFormPage() {
       if (isEditing && postId) {
         await updatePost(postId, {
           ...draft,
-          safeZoneIds: [],
+          safeZoneIds: savedSafeZoneIds,
           messageToBuyer: '',
         });
 
@@ -318,6 +316,22 @@ export default function PostFormPage() {
         });
 
         navigate(getPostDetailPath(postId), {
+          replace: true,
+        });
+
+        return;
+      }
+
+      if (form.tradeMethods.includes('DIRECT')) {
+        const response = await createPost({ ...draft, safeZoneIds: [], messageToBuyer: '' });
+
+        saveLocalPost(response.id, draft);
+
+        await queryClient.invalidateQueries({
+          queryKey: ['posts'],
+        });
+
+        navigate(ROUTES.HOME, {
           replace: true,
         });
 
@@ -503,23 +517,31 @@ export default function PostFormPage() {
 
       <section className="post-form-section">
         <h2>거래 방식</h2>
-        <p>거래 방식은 중복 선택할 수 있습니다.</p>
+        <p>
+          {isEditing
+            ? '등록한 거래 방식은 수정할 수 없어요.'
+            : '거래 방식은 하나만 선택할 수 있어요.'}
+        </p>
 
         <div className="post-form-trade-options">
           <label>
             <input
-              type="checkbox"
+              type="radio"
+              name="trade-method"
               checked={form.tradeMethods.includes('SAFE_ZONE')}
-              onChange={() => toggleTradeMethod('SAFE_ZONE')}
+              disabled={isEditing}
+              onChange={() => selectTradeMethod('SAFE_ZONE')}
             />
             Safe Zone
           </label>
 
           <label>
             <input
-              type="checkbox"
+              type="radio"
+              name="trade-method"
               checked={form.tradeMethods.includes('DIRECT')}
-              onChange={() => toggleTradeMethod('DIRECT')}
+              disabled={isEditing}
+              onChange={() => selectTradeMethod('DIRECT')}
             />
             교내 직거래
           </label>
@@ -537,7 +559,13 @@ export default function PostFormPage() {
 
       <BottomBar errorMessage={errorMessage}>
         <button type="submit" disabled={saving} className="post-form-submit">
-          {saving ? '저장 중...' : isEditing ? '수정 완료' : '다음'}
+          {saving
+            ? '저장 중...'
+            : isEditing
+              ? '수정 완료'
+              : form.tradeMethods.includes('DIRECT')
+                ? '판매 등록하기'
+                : '다음'}
         </button>
       </BottomBar>
     </form>

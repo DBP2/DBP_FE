@@ -39,6 +39,7 @@ interface BackendTradeResponse {
   dropOffAt?: string;
   pickUpAt?: string;
   hasReviewed?: boolean;
+  tradeMethod?: 'SAFE_ZONE' | 'DIRECT';
   location?: string;
   buyer?: BackendUserSummary;
   seller?: BackendUserSummary;
@@ -66,6 +67,7 @@ const mapTradeItem = (raw: BackendTradeResponse): TradeItem => ({
   imageUrl: raw.postThumbnail,
   requestedAt: raw.requestedAt ? formatFullDateTime(raw.requestedAt) : '',
   hasReviewed: Boolean(raw.hasReviewed),
+  tradeMethod: raw.tradeMethod === 'DIRECT' ? 'DIRECT' : 'SAFE_ZONE',
 });
 
 export async function getTrades(): Promise<TradeItem[]> {

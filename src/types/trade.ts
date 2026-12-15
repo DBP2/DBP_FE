@@ -14,6 +14,7 @@ export interface TradeItem {
   imageUrl?: string;
   requestedAt: string;
   hasReviewed?: boolean;
+  tradeMethod?: 'SAFE_ZONE' | 'DIRECT';
 }
 
 export interface ProofRecord {

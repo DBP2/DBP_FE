@@ -15,6 +15,7 @@ import {
   useSendImageMessage,
   useSendTextMessage,
 } from '@/hooks/useChatRoom';
+import { useTradeDetail } from '@/hooks/useTrade';
 import { getReportPath } from '@/router/routes';
 import { useAuthStore } from '@/store/authStore';
 
@@ -25,6 +26,9 @@ export default function ChatRoomPage() {
   const navigate = useNavigate();
   const myUserId = useAuthStore((state) => state.user?.id ?? '');
   const { data: room, isError, refetch: refetchRoom } = useChatRoom(roomId);
+  const { data: trade } = useTradeDetail(
+    room?.tradeStatus === 'accepted' ? (room.tradeId ?? '') : '',
+  );
   const {
     data: messages = [],
     isError: isMessagesError,
@@ -88,7 +92,7 @@ export default function ChatRoomPage() {
         <ChatMessageList messages={messages} partner={partner} myUserId={myUserId} />
       )}
       <ChatComposer
-        tradeId={room.tradeStatus === 'accepted' ? room.tradeId : null}
+        tradeId={trade?.tradeMethod === 'SAFE_ZONE' ? room.tradeId : null}
         disabled={sendText.isPending}
         onSendText={sendText.mutateAsync}
         onSendImage={sendImage.mutateAsync}
