@@ -14,8 +14,9 @@ export default function TradeItemCard({ item, onClick }: TradeItemCardProps) {
   const navigate = useNavigate();
 
   const isCompleted = item.status === 'DONE';
-  const isSafeZone = item.status === 'ACCEPTED' && Boolean(item.isSafeZoneStored);
-  const isAccepted = item.status === 'ACCEPTED' && !isSafeZone;
+  const isDirect = item.tradeMethod === 'DIRECT';
+  const isSafeZone = !isDirect && item.status === 'ACCEPTED' && Boolean(item.isSafeZoneStored);
+  const isAccepted = !isDirect && item.status === 'ACCEPTED' && !isSafeZone;
   const isRequested = item.status === 'REQUESTED';
   const displayStatus: TradeDisplayStatus = isSafeZone ? 'SAFE_ZONE' : item.status;
 

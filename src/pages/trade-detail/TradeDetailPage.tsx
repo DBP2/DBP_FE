@@ -15,7 +15,18 @@ import PageHeader from '@/components/common/PageHeader/PageHeader';
 import reportIcon from '@/assets/images/report.svg';
 import './TradeDetailPage.css';
 
-const getStepInfo = (status: TradeDisplayStatus) => {
+const getStepInfo = (status: TradeDisplayStatus, isDirect: boolean) => {
+  if (isDirect && status === 'ACCEPTED') {
+    return {
+      step: 2,
+      title: '판매자가 거래를 수락했어요.',
+      sub: '채팅으로 만날 시간과 장소를 정하고, 거래가 끝나면 거래 완료를 눌러 주세요.',
+    };
+  }
+  if (isDirect && status === 'DONE') {
+    return { step: 3, title: '거래가 완료되었습니다.', sub: '이용해 주셔서 감사합니다.' };
+  }
+
   switch (status) {
     case 'REQUESTED':
       return {
@@ -73,13 +84,26 @@ export default function TradeDetailPage() {
   const hasPickUpProof = trade.proofRecords.some(
     (proof) => proof.id === 'pick-up' && Boolean(proof.timestamp),
   );
-  const canComplete = trade.status === 'ACCEPTED' && hasPickUpProof;
+  const isDirect = trade.tradeMethod === 'DIRECT';
+  const canComplete = trade.status === 'ACCEPTED' && (isDirect || hasPickUpProof);
   const displayStatus: TradeDisplayStatus =
-    trade.status === 'ACCEPTED' && (trade.isSafeZoneStored || hasDropOffProof)
+    !isDirect && trade.status === 'ACCEPTED' && (trade.isSafeZoneStored || hasDropOffProof)
       ? 'SAFE_ZONE'
       : trade.status;
 
-  const stepInfo = getStepInfo(displayStatus);
+  const stepInfo = getStepInfo(displayStatus, isDirect);
+  const steps = isDirect
+    ? [
+        { num: 1, label: '신청' },
+        { num: 2, label: '수락' },
+        { num: 3, label: '완료' },
+      ]
+    : [
+        { num: 1, label: '신청' },
+        { num: 2, label: '수락' },
+        { num: 3, label: 'Safe Zone' },
+        { num: 4, label: '완료' },
+      ];
   const currentStep = stepInfo.step;
 
   const isCompleted = trade.status === 'DONE';
@@ -191,12 +215,7 @@ export default function TradeDetailPage() {
           <p className="trade-detail__stepper-sub">{stepInfo.sub}</p>
 
           <div className="trade-detail__stepper-steps">
-            {[
-              { num: 1, label: '신청' },
-              { num: 2, label: '수락' },
-              { num: 3, label: 'Safe Zone' },
-              { num: 4, label: '완료' },
-            ].map((stepItem, idx) => {
+            {steps.map((stepItem, idx) => {
               const isChecked = stepItem.num <= currentStep;
               const isNextBorder = stepItem.num === currentStep + 1;
 
@@ -213,7 +232,7 @@ export default function TradeDetailPage() {
                     <span className="trade-detail__step-label">{stepItem.label}</span>
                   </div>
 
-                  {idx < 3 && (
+                  {idx < steps.length - 1 && (
                     <div
                       className={`trade-detail__step-line ${
                         stepItem.num < currentStep ? 'done' : ''
@@ -307,7 +326,7 @@ export default function TradeDetailPage() {
           </div>
           <div className="trade-detail__condition-row">
             <span className="label">거래 장소</span>
-            <span className="value highlight">{trade.location}</span>
+            <span className="value highlight">{isDirect ? '교내 직거래' : trade.location}</span>
           </div>
           <div className="trade-detail__condition-row">
             <span className="label">신청일</span>
@@ -315,34 +334,36 @@ export default function TradeDetailPage() {
           </div>
         </section>
 
-        <section className="trade-detail__section-card">
-          <h3 className="trade-detail__section-heading">사진 인증 기록</h3>
-          <div className="trade-detail__proof-list">
-            {trade.proofRecords.map((proof, idx) => {
-              const isProofCompleted = Boolean(proof.timestamp);
-              const fixedTitles = [
-                '상품 등록 사진',
-                '두고가기 사진 (판매자)',
-                '가져가기 사진 (구매자)',
-              ];
-              const displayTitle = fixedTitles[idx] || proof.title;
+        {!isDirect && (
+          <section className="trade-detail__section-card">
+            <h3 className="trade-detail__section-heading">사진 인증 기록</h3>
+            <div className="trade-detail__proof-list">
+              {trade.proofRecords.map((proof, idx) => {
+                const isProofCompleted = Boolean(proof.timestamp);
+                const fixedTitles = [
+                  '상품 등록 사진',
+                  '두고가기 사진 (판매자)',
+                  '가져가기 사진 (구매자)',
+                ];
+                const displayTitle = fixedTitles[idx] || proof.title;
 
-              return (
-                <div key={proof.id} className="trade-detail__proof-item">
-                  <div
-                    className={`trade-detail__proof-icon ${isProofCompleted ? 'completed' : 'pending'}`}
-                  >
-                    {isProofCompleted ? '✓' : ''}
+                return (
+                  <div key={proof.id} className="trade-detail__proof-item">
+                    <div
+                      className={`trade-detail__proof-icon ${isProofCompleted ? 'completed' : 'pending'}`}
+                    >
+                      {isProofCompleted ? '✓' : ''}
+                    </div>
+                    <div className="trade-detail__proof-info">
+                      <span className="trade-detail__proof-title">{displayTitle}</span>
+                    </div>
+                    <span className="trade-detail__proof-time">{proof.timestamp || '대기 중'}</span>
                   </div>
-                  <div className="trade-detail__proof-info">
-                    <span className="trade-detail__proof-title">{displayTitle}</span>
-                  </div>
-                  <span className="trade-detail__proof-time">{proof.timestamp || '대기 중'}</span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
+                );
+              })}
+            </div>
+          </section>
+        )}
       </main>
 
       <footer className="trade-detail__footer">
