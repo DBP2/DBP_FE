@@ -1,0 +1,30 @@
+.my-post-list {
+  min-height: 100dvh;
+}
+
+.my-post-list__header {
+  background: var(--color-bg);
+}
+
+.my-post-list__body {
+  padding: 8px var(--page-padding-x) 24px;
+}
+
+.my-post-list__hint {
+  font-size: 12px;
+  color: var(--color-text-caption);
+}
+
+.my-post-list__items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.my-post-list__state {
+  padding: 40px 16px;
+  font-size: 14px;
+  color: var(--color-text-caption);
+  text-align: center;
+}

@@ -16,6 +16,8 @@ export const ROUTES = {
   CHAT: '/chat',
   CHAT_ROOM: '/chat/:roomId',
   MY: '/my',
+  MY_POSTS: '/my/posts',
+  MY_FAVORITES: '/my/favorites',
   REPORT: '/report/:userId',
   POST_SAFE_ZONE: '/posts/new/safe-zone',
 } as const;

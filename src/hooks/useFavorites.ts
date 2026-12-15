@@ -1,34 +1,50 @@
 import { useSyncExternalStore } from 'react';
 
-const STORAGE_KEY = 'favoritePostIds';
+import { useAuthStore } from '@/store/authStore';
 
-let favoriteIds: number[] = [];
+const STORAGE_PREFIX = 'favoritePostIds:';
+const EMPTY: number[] = [];
+
+const cache = new Map<string, number[]>();
 
 const listeners = new Set<() => void>();
 
-const readFavorites = (): number[] => {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
+const storageKey = (userId: string) => `${STORAGE_PREFIX}${userId}`;
 
-    if (!stored) return [];
+const readFavorites = (userId: string): number[] => {
+  try {
+    const stored = localStorage.getItem(storageKey(userId));
+
+    if (!stored) return EMPTY;
 
     const parsed: unknown = JSON.parse(stored);
 
-    if (!Array.isArray(parsed)) return [];
+    if (!Array.isArray(parsed)) return EMPTY;
 
     return parsed.filter((id): id is number => typeof id === 'number' && Number.isInteger(id));
   } catch {
-    return [];
+    return EMPTY;
   }
 };
 
+const getFavorites = (userId: string): number[] => {
+  if (!userId) return EMPTY;
+
+  let favorites = cache.get(userId);
+
+  if (!favorites) {
+    favorites = readFavorites(userId);
+    cache.set(userId, favorites);
+  }
+
+  return favorites;
+};
+
 if (typeof window !== 'undefined') {
-  favoriteIds = readFavorites();
-
   window.addEventListener('storage', (event) => {
-    if (event.key !== STORAGE_KEY) return;
+    if (!event.key?.startsWith(STORAGE_PREFIX)) return;
 
-    favoriteIds = readFavorites();
+    cache.delete(event.key.slice(STORAGE_PREFIX.length));
     listeners.forEach((listener) => listener());
   });
 }
@@ -41,17 +57,18 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-const getSnapshot = () => favoriteIds;
+const toggleFavorite = (userId: string, postId: number) => {
+  if (!userId) return;
 
-const getServerSnapshot = () => [] as number[];
+  const current = getFavorites(userId);
+  const next = current.includes(postId)
+    ? current.filter((id) => id !== postId)
+    : [...current, postId];
 
-const toggleFavorite = (postId: number) => {
-  favoriteIds = favoriteIds.includes(postId)
-    ? favoriteIds.filter((id) => id !== postId)
-    : [...favoriteIds, postId];
+  cache.set(userId, next);
 
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(favoriteIds));
+    localStorage.setItem(storageKey(userId), JSON.stringify(next));
   } catch (error) {
     console.error('찜 목록 저장 실패:', error);
   }
@@ -60,11 +77,16 @@ const toggleFavorite = (postId: number) => {
 };
 
 export function useFavorites() {
-  const favorites = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const userId = useAuthStore((state) => state.user?.id ?? '');
+  const favorites = useSyncExternalStore(
+    subscribe,
+    () => getFavorites(userId),
+    () => EMPTY,
+  );
 
   return {
     favorites,
     isFavorite: (postId: number) => favorites.includes(postId),
-    toggleFavorite,
+    toggleFavorite: (postId: number) => toggleFavorite(userId, postId),
   };
 }

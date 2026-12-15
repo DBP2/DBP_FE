@@ -6,6 +6,7 @@ import ChatRoomPage from '@/pages/chat-room/ChatRoomPage';
 import HomePage from '@/pages/home/HomePage';
 import LoginPage from '@/pages/login/LoginPage';
 import MyPage from '@/pages/my/MyPage';
+import MyPostListPage from '@/pages/my-posts/MyPostListPage';
 import NotFoundPage from '@/pages/not-found/NotFoundPage';
 import PostDetailPage from '@/pages/post-detail/PostDetailPage';
 import PostFormPage from '@/pages/post-form/PostFormPage';
@@ -57,6 +58,8 @@ export const router = createBrowserRouter([
         element: <Layout showNavBar={false} />,
         children: [
           { path: ROUTES.CHAT_ROOM, element: <ChatRoomPage /> },
+          { path: ROUTES.MY_POSTS, element: <MyPostListPage mode="posts" /> },
+          { path: ROUTES.MY_FAVORITES, element: <MyPostListPage mode="favorites" /> },
           { path: ROUTES.SAFE_ZONE_SCAN, element: <SafeZoneScanPage /> },
           { path: ROUTES.REPORT, element: <ReportPage /> },
           { path: ROUTES.SAFE_ZONE_CODE, element: <SafeZoneCodePage /> },
