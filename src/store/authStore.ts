@@ -10,7 +10,6 @@ interface AuthState {
   logout: () => void;
 }
 
-// '로그인 상태 유지'를 선택하면 localStorage, 아니면 브라우저를 닫을 때 지워지는 sessionStorage에 저장
 const authStorage: StateStorage = {
   getItem: (name) => localStorage.getItem(name) ?? sessionStorage.getItem(name),
   setItem: (name, value) => {

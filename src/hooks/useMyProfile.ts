@@ -9,5 +9,6 @@ export function useMyProfile(userId: string) {
     queryFn: getMyProfile,
     enabled: userId !== '',
     staleTime: 0,
+    refetchOnWindowFocus: true,
   });
 }

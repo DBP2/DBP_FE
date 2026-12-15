@@ -26,6 +26,7 @@ interface MenuItem {
   label: string;
   value?: string;
   valueSize?: 'sm' | 'md';
+  to?: string;
 }
 
 export default function MyPage() {
@@ -35,6 +36,9 @@ export default function MyPage() {
   const { mutate: logout } = useLogout();
   const { data: profile, isError, refetch } = useMyProfile(user?.id ?? '');
   const { favorites } = useFavorites();
+  const favoriteCount = profile
+    ? favorites.filter((id) => profile.visiblePostIds.includes(id)).length
+    : undefined;
   const trust = profile && getTrustProgress(profile.trustScore);
 
   const nickname = user?.name ?? '';
@@ -49,9 +53,19 @@ export default function MyPage() {
   };
 
   const menuItems: MenuItem[] = [
-    { icon: bookIcon, label: '내 게시글', value: profile ? String(profile.postCount) : undefined },
-    { icon: heartIcon, label: '관심 목록', value: String(favorites.length) },
-    { icon: swapIcon, label: '거래 내역' },
+    {
+      icon: bookIcon,
+      label: '내 게시글',
+      value: profile ? String(profile.postCount) : undefined,
+      to: ROUTES.MY_POSTS,
+    },
+    {
+      icon: heartIcon,
+      label: '관심 목록',
+      value: favoriteCount === undefined ? undefined : String(favoriteCount),
+      to: ROUTES.MY_FAVORITES,
+    },
+    { icon: swapIcon, label: '거래 내역', to: ROUTES.TRADE },
     { icon: mailIcon, label: '내 계정 정보', value: user?.id, valueSize: 'sm' },
     { icon: flagIcon, label: '신고 · 제재 내역' },
   ];
@@ -152,9 +166,13 @@ export default function MyPage() {
         )}
 
         <ul className="my-page__card my-page__menu">
-          {menuItems.map(({ icon, label, value, valueSize = 'md' }) => (
+          {menuItems.map(({ icon, label, value, valueSize = 'md', to }) => (
             <li key={label}>
-              <button type="button" className="my-page__menu-item">
+              <button
+                type="button"
+                className="my-page__menu-item"
+                onClick={to ? () => void navigate(to) : undefined}
+              >
                 <img src={icon} alt="" width={20} height={20} />
                 <span className="my-page__menu-label">{label}</span>
                 {value && (

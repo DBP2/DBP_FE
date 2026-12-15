@@ -5,16 +5,14 @@ import { getPosts, getCategories } from '@/api/post';
 import searchIcon from '@/assets/images/search.svg';
 import bannerImage from '@/assets/images/banner.svg';
 import mascotImage from '@/assets/images/mascot_cheer.png';
-import Thumbnail from '@/components/common/Thumbnail/Thumbnail';
-import { useFavorites } from '@/hooks/useFavorites';
-import { getPostDetailPath, ROUTES } from '@/router/routes';
+import PostCard from '@/components/post/PostCard/PostCard';
+import { ROUTES } from '@/router/routes';
 import { formatRelativeTime } from '@/utils/formatRelativeTime';
 
 import './HomePage.css';
 
 export default function HomePage() {
   const navigate = useNavigate();
-  const { isFavorite, toggleFavorite } = useFavorites();
 
   const {
     data = [],
@@ -84,81 +82,7 @@ export default function HomePage() {
             </p>
           </div>
         ) : (
-          posts.map((post) => {
-            const postId = Number(post.id);
-            const isPostFavorite = isFavorite(postId);
-
-            return (
-              <div
-                className="home-page__post-card"
-                key={post.id}
-                role="link"
-                tabIndex={0}
-                onClick={() => navigate(getPostDetailPath(String(post.id)))}
-                onKeyDown={(event) => {
-                  if (event.target !== event.currentTarget) {
-                    return;
-                  }
-
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault();
-                    navigate(getPostDetailPath(String(post.id)));
-                  }
-                }}
-              >
-                <Thumbnail src={post.images[0] ?? ''} alt={post.title} size={88} radius={12} />
-
-                <div className="home-page__post-info">
-                  <div className="home-page__post-tags">
-                    <span className="home-page__tag-sale">판매</span>
-
-                    <span className="home-page__tag-book">교재</span>
-                  </div>
-
-                  <h3>{post.title}</h3>
-
-                  <p>
-                    {post.college}
-                    {' · '}
-                    {post.createdAt}
-                  </p>
-
-                  <div className="home-page__post-bottom">
-                    <strong>{post.price.toLocaleString('ko-KR')}원</strong>
-
-                    <button
-                      type="button"
-                      className={`home-page__favorite ${
-                        isPostFavorite ? 'home-page__favorite--active' : ''
-                      }`}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        toggleFavorite(postId);
-                      }}
-                      aria-label={isPostFavorite ? '찜 취소' : '찜하기'}
-                      aria-pressed={isPostFavorite}
-                    >
-                      <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill={isPostFavorite ? '#EF4444' : 'none'}
-                        stroke={isPostFavorite ? '#EF4444' : '#6B7684'}
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        aria-hidden="true"
-                      >
-                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78a5.5 5.5 0 0 0 0-7.78Z" />
-                      </svg>
-
-                      <span>{post.favoriteCount + Number(isPostFavorite)}</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })
+          posts.map((post) => <PostCard key={post.id} post={post} />)
         )}
       </div>
 

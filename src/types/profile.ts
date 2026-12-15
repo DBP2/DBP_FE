@@ -4,5 +4,6 @@ export interface MyProfile {
   trustScore: number;
   isActive: boolean;
   postCount: number;
+  visiblePostIds: number[];
   completedTradeCount: number;
 }

@@ -102,7 +102,6 @@ export default function LoginPage() {
             로그인
           </Button>
           <div className="login-page__links">
-            {/* TODO: 비밀번호 찾기 화면 디자인이 나오면 연결 */}
             <button type="button" className="login-page__link" disabled>
               비밀번호 찾기
             </button>

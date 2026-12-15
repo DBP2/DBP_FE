@@ -21,6 +21,7 @@ export async function getMyProfile(): Promise<MyProfile> {
     trustScore: me.trustScore,
     isActive: me.status === 'ACTIVE',
     postCount: posts.filter((post) => post.writerId === me.id).length,
+    visiblePostIds: posts.map((post) => Number(post.id)),
     completedTradeCount: trades.filter((trade) => trade.status === 'DONE').length,
   };
 }

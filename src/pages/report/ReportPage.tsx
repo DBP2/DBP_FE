@@ -65,7 +65,6 @@ export default function ReportPage() {
   const isReasonValid = reason.trim().length >= REPORT_REASON_MIN_LENGTH;
   const canSubmit = type !== null && isReasonValid && !isPending;
 
-  // 링크로 바로 들어와 이전 기록이 없으면 앱 밖으로 나가지 않도록 채팅 목록으로 이동
   const handleDone = () => {
     if (location.key === 'default') {
       navigate(ROUTES.CHAT, { replace: true });
