@@ -10,7 +10,6 @@ export interface ReportTypeOption {
   value: ReportType;
   label: string;
   description: string;
-  // 제재 매뉴얼에 따른 자동 분류 결과 안내
   sanction: string;
 }
 

@@ -32,7 +32,6 @@ const TRADE_STEPS = ['게시글\n탐색', '신청 및\n수락', 'Safe Zone\nQR �
 
 export default function WelcomePage() {
   const navigate = useNavigate();
-  // 로그인이 필요한 화면에서 넘어온 경우, 로그인 후 그 화면으로 돌아가도록 state를 넘겨줌
   const { state } = useLocation();
 
   return (

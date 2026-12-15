@@ -6,7 +6,6 @@ export const REPORT_USERS_MOCK: Record<string, string> = {
   'user-5': '정유진',
 };
 
-// 거래별 신청일과 Safe Zone 사진 기록 수 (신고 시 증빙으로 자동 첨부)
 export const REPORT_TRADES_MOCK: Record<
   string,
   { userId: string; postTitle: string; requestedAt: string; photoCount: number }
